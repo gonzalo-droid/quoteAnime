@@ -875,7 +875,7 @@ private fun PreviewSettingsOff() {
                     SocialSection()
                 }
                 item { SectionDivider() }
-                item { InformationSection(versionName = "1.2.0") }
+                item { InformationSection(versionName = "1.2.1") }
             }
         }
     }
@@ -921,7 +921,7 @@ private fun PreviewSettingsOn() {
                 item { SectionDivider() }
                 item {
                     SectionHeader(stringResource(R.string.version))
-                    InformationSection(versionName = "1.2.0")
+                    InformationSection(versionName = "1.2.1")
                 }
             }
         }
