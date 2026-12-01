@@ -19,6 +19,7 @@ import com.gondroid.quoteanime.presentation.routine.RoutineScreen
 import com.gondroid.quoteanime.presentation.settings.SettingsScreen
 import com.gondroid.quoteanime.presentation.settings.WidgetTutorialScreen
 import com.gondroid.quoteanime.presentation.splash.SplashScreen
+import com.gondroid.quoteanime.presentation.stats.StatsScreen
 import com.gondroid.quoteanime.presentation.subscription.PaywallScreen
 import com.gondroid.quoteanime.presentation.web.WebViewScreen
 
@@ -60,6 +61,7 @@ sealed class Screen(val route: String) {
         fun createRoute(habitId: String) = "habit_detail/$habitId"
     }
     data object Paywall : Screen("paywall")
+    data object Stats : Screen("stats")
 
     /** In-app browser — see [com.gondroid.quoteanime.presentation.web.WebViewScreen]. */
     data object WebView : Screen("webview") {
@@ -207,8 +209,13 @@ fun AppNavGraph(
                 onOpenHabitDetail = { habitId ->
                     navController.navigate(Screen.HabitDetail.createRoute(habitId))
                 },
-                onNavigateToPaywall = { navController.navigate(Screen.Paywall.route) }
+                onNavigateToPaywall = { navController.navigate(Screen.Paywall.route) },
+                onOpenStats = { navController.navigate(Screen.Stats.route) }
             )
+        }
+
+        composable(Screen.Stats.route) {
+            StatsScreen(onNavigateBack = { navController.popBackStack() })
         }
 
         dialog(

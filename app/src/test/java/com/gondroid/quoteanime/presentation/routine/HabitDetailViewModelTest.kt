@@ -75,6 +75,7 @@ class HabitDetailViewModelTest {
         unarchiveHabit = unarchiveHabit,
         deleteHabit = deleteHabit,
         calculateStreak = calculateStreak,
+        observeProtectedGaps = mockk { every { this@mockk.invoke() } returns flowOf(0) },
         reminderScheduler = reminderScheduler,
         routineWidgetScheduler = routineWidgetScheduler,
         analytics = analytics,

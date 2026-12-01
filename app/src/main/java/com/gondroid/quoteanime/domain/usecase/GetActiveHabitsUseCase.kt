@@ -19,10 +19,11 @@ import javax.inject.Inject
 @OptIn(ExperimentalCoroutinesApi::class)
 class GetActiveHabitsUseCase @Inject constructor(
     private val repository: HabitRepository,
-    private val calculateStreak: CalculateStreakUseCase
+    private val calculateStreak: CalculateStreakUseCase,
+    private val observeProtectedGaps: ObserveProtectedGapsUseCase
 ) {
     operator fun invoke(today: LocalDate): Flow<List<HabitWithProgress>> =
-        repository.getActiveHabits().flatMapLatest { habits ->
+        combine(repository.getActiveHabits(), observeProtectedGaps(), ::Pair).flatMapLatest { (habits, gaps) ->
             if (habits.isEmpty()) {
                 flowOf(emptyList())
             } else {
@@ -32,7 +33,7 @@ class GetActiveHabitsUseCase @Inject constructor(
                         HabitWithProgress(
                             habit = habit,
                             completions = dates.filter { !it.isBefore(windowStart) }.toSet(),
-                            streak = calculateStreak(dates, today),
+                            streak = calculateStreak(dates, today, gaps),
                             completionRate = completionRate(habit.startDate, today, dates.size)
                         )
                     }

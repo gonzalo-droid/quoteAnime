@@ -109,6 +109,7 @@ class RoutineViewModelTest {
         analytics = analytics,
         habitRepository = habitRepository,
         calculateStreak = calculateStreak,
+        observeProtectedGaps = mockk { every { this@mockk.invoke() } returns flowOf(0) },
         clock = fixedClock
     )
 

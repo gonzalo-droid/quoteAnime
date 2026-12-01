@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -37,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.state.updateAppWidgetState
@@ -86,6 +88,11 @@ class HabitWidgetConfigureActivity : ComponentActivity() {
                 HabitWidgetConfigureScreen(
                     habits = viewModel.habits.collectAsState().value,
                     isLoading = viewModel.isLoading.collectAsState().value,
+                    canAdd = viewModel.canAdd.collectAsState().value,
+                    onOpenApp = {
+                        packageManager.getLaunchIntentForPackage(packageName)?.let(::startActivity)
+                        finish()
+                    },
                     onNavigateBack = { finish() },
                     onHabitPicked = ::onHabitPicked
                 )
@@ -126,6 +133,8 @@ class HabitWidgetConfigureActivity : ComponentActivity() {
 private fun HabitWidgetConfigureScreen(
     habits: List<Habit>,
     isLoading: Boolean,
+    canAdd: Boolean?,
+    onOpenApp: () -> Unit,
     onNavigateBack: () -> Unit,
     onHabitPicked: (Habit) -> Unit
 ) {
@@ -149,10 +158,24 @@ private fun HabitWidgetConfigureScreen(
         containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         when {
-            isLoading -> Box(
+            isLoading || canAdd == null -> Box(
                 modifier = Modifier.fillMaxSize().padding(padding),
                 contentAlignment = Alignment.Center
             ) { CircularProgressIndicator(color = MaterialTheme.colorScheme.primary) }
+
+            !canAdd -> Column(
+                modifier = Modifier.fillMaxSize().padding(padding).padding(24.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = stringResource(R.string.habit_widget_configure_locked),
+                    textAlign = TextAlign.Center
+                )
+                Button(onClick = onOpenApp) {
+                    Text(stringResource(R.string.habit_widget_configure_open_app))
+                }
+            }
 
             habits.isEmpty() -> Box(
                 modifier = Modifier.fillMaxSize().padding(padding),

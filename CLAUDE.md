@@ -20,7 +20,7 @@ Motivational anime quotes Android app. Quotes come from **Firebase Realtime Data
 - **Language**: Kotlin | **UI**: Jetpack Compose + Material3
 - **minSdk**: 24, **targetSdk**: 36, **compileSdk**: 36
 - **Package**: `com.gondroid.quoteanime`
-- **DI**: Hilt | **DB**: Room v6 (favorites + habits) | **Remote**: Firebase RTDB | **Preferences**: DataStore | **Widgets**: Glance | **Billing**: `billing-ktx` 9.1.0 | **Ads**: AdMob
+- **DI**: Hilt | **DB**: Room v6 (favorites + habits) | **Remote**: Firebase RTDB | **Preferences**: DataStore | **Widgets**: Glance | **Billing**: RevenueCat `purchases` 11.5.0 (brings Play Billing 9.1.0) | **Ads**: AdMob
 
 > **Firebase**: `google-services.json` lives in `app/src/` (not `app/`) and **is committed**. Realtime Database must be enabled in the Firebase project.
 
@@ -50,7 +50,7 @@ com.gondroid.quoteanime/
 ├── data/
 │   ├── local/db/                  # Room v6: dao/ (FavoriteQuote, Habit, HabitCompletion), entity/, migrations
 │   ├── local/datastore/           # UserPreferencesDataStore — prefs, onboarding flags, IS_PREMIUM
-│   ├── remote/                    # Quote + HabitTemplate RTDB sources (callbackFlow), BillingClientFactory, dto/
+│   ├── remote/                    # Quote + HabitTemplate RTDB sources (callbackFlow), RevenueCatClient, dto/
 │   └── repository/                # Quote, UserPreferences, Habit, Billing implementations
 ├── domain/                        # model/, repository/ (interfaces), usecase/
 ├── presentation/
@@ -60,7 +60,7 @@ com.gondroid.quoteanime/
 │   ├── subscription/              # Paywall
 │   ├── widget/                    # HabitWidgetConfigureActivity
 │   └── ads/ components/ common/ web/
-├── worker/                        # 6 workers — see Notification & Widget sections
+├── worker/                        # 5 workers — see Notification & Widget sections
 ├── widget/                        # 3 Glance widgets
 ├── notification/                  # NotificationHelper, schedulers, HabitReminderReceiver
 ├── analytics/                     # RoutineAnalytics (Firebase Analytics)
@@ -82,7 +82,7 @@ com.gondroid.quoteanime/
 | `GetAllQuotesUseCase` | Flow of every quote, `isFavorite` merged from Room — feeds Home |
 | `UpdateUserPreferencesUseCase` | Writes the anime selection (`setSelectedAnimes`), time window, frequency, enabled flag, widget settings to DataStore |
 
-33 use cases in total. Beyond quotes: habits (`Create/Update/Archive/Unarchive/Delete`, `ToggleHabitCompletion`, `CalculateStreak`, `GetGlobalStreak`, `GetHabitTemplates`), billing (`GetSubscriptionOffers`, `LaunchSubscriptionPurchase`, `ObservePurchaseEvents`, `RestorePurchases`, `AcknowledgePendingPurchases`, `GetManageSubscriptionUrl`), premium (`Observe/SetPremiumStatus`) and flags (`Get/SetOnboardingCompleted`, `IsRoutineIntroSeen`/`SetRoutineIntroSeen`).
+33 use cases in total. Beyond quotes: habits (`Create/Update/Archive/Unarchive/Delete`, `ToggleHabitCompletion`, `CalculateStreak`, `GetGlobalStreak`, `GetHabitTemplates`), billing (`GetSubscriptionOffers`, `LaunchSubscriptionPurchase`, `ObservePurchaseEvents`, `RestorePurchases`, `SyncEntitlement`, `GetManageSubscriptionUrl`), premium (`Observe/SetPremiumStatus`) and flags (`Get/SetOnboardingCompleted`, `IsRoutineIntroSeen`/`SetRoutineIntroSeen`).
 
 ## Key Wiring
 
@@ -91,7 +91,7 @@ com.gondroid.quoteanime/
 - **Hilt + WorkManager**: Workers must use `@HiltWorker` + `@AssistedInject`.
 - **Navigation**: `AppNavGraph` uses a `sealed class Screen(route)` pattern. Screens receive navigation lambdas, not the NavController directly.
 - **Repository binding**: `RepositoryModule` uses `@Binds` (abstract module) — keep it abstract, not `object`.
-- **Startup** (`QuoteAnimeApplication.onCreate`): ads start only if a saved consent allows it (`AdsConsentManager.startAdsIfAllowed` → `AdsInitializer`, off the main thread), widget update scheduling, routine widget daily refresh, then `syncPremiumEntitlement()` → `RestorePurchasesUseCase`. The Premium entitlement is re-synced from Play on **every** start.
+- **Startup** (`QuoteAnimeApplication.onCreate`): ads start only if a saved consent allows it (`AdsConsentManager.startAdsIfAllowed` → `AdsInitializer`, off the main thread), widget update scheduling, routine widget daily refresh, then `syncPremiumEntitlement()` → `SyncEntitlementUseCase`. The Premium entitlement is re-synced from Play on **every** start.
 - **Startup routing**: `SplashViewModel` reads `GetOnboardingCompletedUseCase` and routes to `Onboarding` or `Home`.
 - **Deep links (widgets, notifications)**: `MainActivity` is `launchMode="singleTop"` and every intent to it uses `AppDeepLink.LAUNCH_FLAGS` (`NEW_TASK | CLEAR_TOP | SINGLE_TOP`, never `CLEAR_TASK`) — a tap with the app open arrives via `onNewIntent` → `DeepLinkRouter`. `AppDeepLink.fromLaunch` ignores intents flagged `FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY` (reopen from Recents). Free-text route args go through `encodeRouteArg`; Navigation decodes them, so destinations must **not** decode again. `MainActivityLaunchTest` pins the manifest and the flags.
 - **App language** (`presentation/settings/AppLanguage.kt`): Settings › Language (Android 13+ only) sets the per-app locale through `LocaleManager`; `res/xml/locales_config.xml` (wired as `android:localeConfig`) must list the same languages as the `values-*` folders — `AppLanguageTest` checks it. No AppCompat: below 13 the section is hidden. `QuoteAnimeApplication.onConfigurationChanged` redraws the three Glance widgets when the locale changes, since a widget keeps its last-drawn views. `Locale.getDefault()` follows the app locale on 13+.
@@ -200,15 +200,16 @@ com.gondroid.quoteanime/
 
 - Room: `HabitEntity` + `HabitCompletionEntity`; las completions tienen `ForeignKey` a hábitos con `onDelete = CASCADE` — borrar un hábito borra su historial
 - Hábitos archivables y restaurables; los activos están limitados por `PremiumGate` (3 en plan gratis)
-- Plantillas temáticas desde `/habitTemplates` en RTDB, con fallback local `DefaultHabitTemplates.ALL`; algunas son `isPremiumOnly` y abren el Paywall
+- Plantillas temáticas desde `/habitTemplates` en RTDB, con fallback local `DefaultHabitTemplates.ALL`; todas gratis (`isPremiumOnly` sigue soportado para las remotas)
 - Rachas: `CalculateStreakUseCase` (por hábito) y `GetGlobalStreakUseCase`
 
 ## Premium & Billing
 
 - Producto de suscripción: `premium_subscription` (declarado en `BillingRepository`). Debe existir en Play Console con al menos un base plan, si no el paywall queda sin planes
-- `BillingRepositoryImpl` envuelve `BillingClient` (creado por `BillingClientFactory`): conexión, `ProductDetails`, purchase flow, acknowledge
-- `AcknowledgePurchasesWorker` reconoce compras pendientes — Play las reembolsa si no se reconocen en 3 días
-- El entitlement se guarda en DataStore (`IS_PREMIUM`) y se re-sincroniza con Play en cada arranque
+- `BillingRepositoryImpl` usa RevenueCat a través de `RevenueCatClient` (entitlement `premium`); RevenueCat valida y reconoce las compras. Una consulta fallida nunca escribe `IS_PREMIUM`
+- El SDK no arranca con los pagos apagados ni sin clave: propiedad de Gradle `QUOTEANIME_REVENUECAT_KEY` (la **pública**, en `~/.gradle/gradle.properties`)
+- Premium: sin anuncios, hábitos ilimitados, agregar widgets por hábito, estadísticas (`presentation/stats`, `GetRoutineStatsUseCase`) y protector de racha (`ObserveProtectedGapsUseCase`)
+- El entitlement se guarda en DataStore (`IS_PREMIUM`) y se re-sincroniza con RevenueCat en cada arranque y al volver al frente
 
 ## Zonas peligrosas
 

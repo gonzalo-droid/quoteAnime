@@ -20,6 +20,11 @@ android {
         targetSdk = 36
         versionCode = 12
         versionName = "1.2.1"
+        // RevenueCat's public SDK key, from ~/.gradle/gradle.properties. Blank: no plans are offered.
+        buildConfigField(
+            "String", "REVENUECAT_KEY",
+            "\"${providers.gradleProperty("QUOTEANIME_REVENUECAT_KEY").orNull.orEmpty()}\""
+        )
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -155,8 +160,8 @@ dependencies {
     // Coil (image loading)
     implementation(libs.coil.compose)
 
-    // Billing
-    implementation(libs.billing.ktx)
+    // Subscriptions (brings Play Billing)
+    implementation(libs.revenuecat.purchases)
 
     // Test
     testImplementation(libs.junit)

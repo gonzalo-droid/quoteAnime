@@ -36,7 +36,7 @@ class GetArchivedHabitsUseCaseTest {
     @Before
     fun setup() {
         repository = mockk()
-        useCase = GetArchivedHabitsUseCase(repository, CalculateStreakUseCase())
+        useCase = GetArchivedHabitsUseCase(repository, CalculateStreakUseCase(), mockk { every { this@mockk.invoke() } returns flowOf(0) })
     }
 
     @Test

@@ -40,4 +40,25 @@ class PremiumGateTest {
         // Flip this test together with PAYMENTS_ENABLED once the subscription exists in Play Console.
         assertEquals(false, PremiumGate().paymentsEnabled)
     }
+
+    @Test
+    fun `premium features need payments on and premium`() {
+        assertTrue(paid.hasPremiumFeatures(isPremium = true))
+        assertEquals(false, paid.hasPremiumFeatures(isPremium = false))
+        assertEquals(false, free.hasPremiumFeatures(isPremium = true))
+        assertEquals(2, paid.protectedGapsPerMonth(isPremium = true))
+        assertEquals(0, paid.protectedGapsPerMonth(isPremium = false))
+    }
+
+    @Test
+    fun `the habit widget is locked only when it can be bought`() {
+        assertTrue(free.canAddHabitWidget(isPremium = false))
+        assertTrue(paid.canAddHabitWidget(isPremium = true))
+        assertEquals(false, paid.canAddHabitWidget(isPremium = false))
+    }
+
+    @Test
+    fun `no bundled theme is sold`() {
+        assertTrue(DefaultHabitTemplates.ALL.none { it.isPremiumOnly })
+    }
 }

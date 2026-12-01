@@ -20,9 +20,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AllInclusive
-import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
@@ -84,6 +86,7 @@ fun PaywallScreen(
         onNavigateBack = onNavigateBack,
         onOfferSelected = viewModel::onOfferSelected,
         onSubscribe = { activity?.let(viewModel::onSubscribe) },
+        onRestore = viewModel::onRestore,
         onMessageShown = viewModel::onMessageShown,
         onRemovePremiumForTesting = viewModel::onRemovePremiumForTesting,
         onOpenLegalLink = onNavigateToWebView,
@@ -106,6 +109,7 @@ fun PaywallContent(
     onNavigateBack: () -> Unit,
     onOfferSelected: (Int) -> Unit,
     onSubscribe: () -> Unit,
+    onRestore: () -> Unit,
     onMessageShown: () -> Unit,
     onRemovePremiumForTesting: () -> Unit,
     onOpenLegalLink: (url: String, title: String) -> Unit,
@@ -120,6 +124,9 @@ fun PaywallContent(
     val playUnavailableMessage = stringResource(R.string.paywall_error_play_unavailable)
     val networkErrorMessage = stringResource(R.string.paywall_error_network)
 
+    val nothingToRestoreMessage = stringResource(R.string.paywall_restore_nothing)
+    val restoreFailedMessage = stringResource(R.string.paywall_restore_failed)
+
     LaunchedEffect(state.message) {
         val text = when (state.message) {
             PaywallMessage.PENDING -> pendingMessage
@@ -128,6 +135,8 @@ fun PaywallContent(
             PaywallMessage.PLAY_UNAVAILABLE -> playUnavailableMessage
             PaywallMessage.NETWORK -> networkErrorMessage
             PaywallMessage.MANAGE_UNAVAILABLE -> manageUnavailableMessage
+            PaywallMessage.NOTHING_TO_RESTORE -> nothingToRestoreMessage
+            PaywallMessage.RESTORE_FAILED -> restoreFailedMessage
             null -> null
         }
         if (text != null) {
@@ -214,9 +223,19 @@ fun PaywallContent(
                     body = stringResource(R.string.paywall_benefit_ads_body)
                 )
                 PaywallBenefitRow(
-                    icon = Icons.Filled.AutoAwesome,
-                    title = stringResource(R.string.paywall_benefit_themes_title),
-                    body = stringResource(R.string.paywall_benefit_themes_body)
+                    icon = Icons.Filled.Widgets,
+                    title = stringResource(R.string.paywall_benefit_widget_title),
+                    body = stringResource(R.string.paywall_benefit_widget_body)
+                )
+                PaywallBenefitRow(
+                    icon = Icons.Filled.BarChart,
+                    title = stringResource(R.string.paywall_benefit_stats_title),
+                    body = stringResource(R.string.paywall_benefit_stats_body)
+                )
+                PaywallBenefitRow(
+                    icon = Icons.Filled.Shield,
+                    title = stringResource(R.string.paywall_benefit_streak_title),
+                    body = stringResource(R.string.paywall_benefit_streak_body)
                 )
             }
 
@@ -263,6 +282,9 @@ fun PaywallContent(
                     onOfferSelected = onOfferSelected,
                     onSubscribe = onSubscribe
                 )
+                TextButton(onClick = onRestore) {
+                    Text(stringResource(R.string.paywall_restore))
+                }
             }
 
             PaywallLegalLinks(onOpenLegalLink = onOpenLegalLink)
@@ -379,7 +401,7 @@ private fun PaywallOfferRow(offer: SubscriptionOffer, isSelected: Boolean, onCli
     ) {
         RadioButton(selected = isSelected, onClick = onClick)
         Column(modifier = Modifier.padding(start = 4.dp).weight(1f)) {
-            Text(text = offer.formattedPrice, style = MaterialTheme.typography.titleSmall)
+            Text(text = offer.priceWithPeriod(), style = MaterialTheme.typography.titleSmall)
             if (offer.freeTrialDays != null) {
                 Text(
                     text = stringResource(R.string.paywall_free_trial, offer.freeTrialDays),
@@ -389,6 +411,14 @@ private fun PaywallOfferRow(offer: SubscriptionOffer, isSelected: Boolean, onCli
             }
         }
     }
+}
+
+/** Subscription prices must say how often they are charged. Any other period shows the bare price. */
+@Composable
+private fun SubscriptionOffer.priceWithPeriod(): String = when (billingPeriod) {
+    "P1M" -> stringResource(R.string.paywall_price_monthly, formattedPrice)
+    "P1Y" -> stringResource(R.string.paywall_price_annual, formattedPrice) // i18n-ignore: ISO 8601
+    else -> formattedPrice
 }
 
 @Composable
@@ -428,13 +458,14 @@ private fun PaywallContentFreePreview() {
                 isPremium = false,
                 isLoadingOffers = false,
                 offers = listOf(
-                    SubscriptionOffer("t1", "monthly", "$2.99/mes", "P1M", freeTrialDays = 7),
-                    SubscriptionOffer("t2", "annual", "$24.99/año", "P1Y", freeTrialDays = null)
+                    SubscriptionOffer("monthly", "$2.99", "P1M", freeTrialDays = 7),
+                    SubscriptionOffer("annual", "$24.99", "P1Y", freeTrialDays = null)
                 )
             ),
             onNavigateBack = {},
             onOfferSelected = {},
             onSubscribe = {},
+            onRestore = {},
             onMessageShown = {},
             onRemovePremiumForTesting = {},
             onOpenLegalLink = { _, _ -> },
@@ -452,6 +483,7 @@ private fun PaywallContentPremiumPreview() {
             onNavigateBack = {},
             onOfferSelected = {},
             onSubscribe = {},
+            onRestore = {},
             onMessageShown = {},
             onRemovePremiumForTesting = {},
             onOpenLegalLink = { _, _ -> },

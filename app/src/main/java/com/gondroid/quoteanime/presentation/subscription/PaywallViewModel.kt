@@ -5,11 +5,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gondroid.quoteanime.domain.model.BillingErrorReason
 import com.gondroid.quoteanime.domain.model.BillingPurchaseResult
+import com.gondroid.quoteanime.domain.repository.RestoreResult
 import com.gondroid.quoteanime.domain.usecase.GetManageSubscriptionUrlUseCase
 import com.gondroid.quoteanime.domain.usecase.GetSubscriptionOffersUseCase
 import com.gondroid.quoteanime.domain.usecase.LaunchSubscriptionPurchaseUseCase
 import com.gondroid.quoteanime.domain.usecase.ObservePremiumStatusUseCase
 import com.gondroid.quoteanime.domain.usecase.ObservePurchaseEventsUseCase
+import com.gondroid.quoteanime.domain.usecase.RestorePurchasesUseCase
 import com.gondroid.quoteanime.domain.usecase.SetPremiumStatusUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,6 +28,7 @@ class PaywallViewModel @Inject constructor(
     private val getSubscriptionOffers: GetSubscriptionOffersUseCase,
     private val launchSubscriptionPurchase: LaunchSubscriptionPurchaseUseCase,
     private val observePurchaseEvents: ObservePurchaseEventsUseCase,
+    private val restorePurchases: RestorePurchasesUseCase,
     getManageSubscriptionUrl: GetManageSubscriptionUrlUseCase
 ) : ViewModel() {
 
@@ -78,6 +81,18 @@ class PaywallViewModel @Inject constructor(
     fun onSubscribe(activity: Activity) {
         val offer = _uiState.value.selectedOffer ?: return
         launchSubscriptionPurchase(activity, offer)
+    }
+
+    fun onRestore() {
+        viewModelScope.launch {
+            val message = when (restorePurchases()) {
+                RestoreResult.RESTORED -> null // the screen switches to its premium state
+                RestoreResult.NOTHING_TO_RESTORE -> PaywallMessage.NOTHING_TO_RESTORE
+                RestoreResult.NETWORK -> PaywallMessage.NETWORK
+                RestoreResult.FAILED -> PaywallMessage.RESTORE_FAILED
+            }
+            _uiState.update { it.copy(message = message) }
+        }
     }
 
     /** No Play Store on the device (some emulators, sideloaded builds) — the deep link is dead. */

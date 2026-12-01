@@ -23,6 +23,15 @@ class PremiumGate(val paymentsEnabled: Boolean) {
     fun maxActiveHabits(isPremium: Boolean): Int =
         if (isPremium || !paymentsEnabled) UNLIMITED_HABITS else FREE_HABIT_LIMIT
 
+    /** Statistics and the streak protector stay hidden while nothing is for sale. */
+    fun hasPremiumFeatures(isPremium: Boolean): Boolean = isPremium && paymentsEnabled
+
+    fun protectedGapsPerMonth(isPremium: Boolean): Int =
+        if (hasPremiumFeatures(isPremium)) PROTECTED_GAPS_PER_MONTH else 0
+
+    /** Only for adding one: a widget already on the home screen keeps working. */
+    fun canAddHabitWidget(isPremium: Boolean): Boolean = isPremium || !paymentsEnabled
+
     /** With payments off nothing is premium-only, so no template shows a lock. */
     fun availableTemplates(templates: List<HabitTemplate>): List<HabitTemplate> =
         if (paymentsEnabled) templates
@@ -34,6 +43,7 @@ class PremiumGate(val paymentsEnabled: Boolean) {
          * paywall entries and restores the free-plan limits; the billing code never left.
          */
         const val PAYMENTS_ENABLED = false
+        const val PROTECTED_GAPS_PER_MONTH = 2
         const val FREE_HABIT_LIMIT = 3
         const val UNLIMITED_HABITS = Int.MAX_VALUE
     }

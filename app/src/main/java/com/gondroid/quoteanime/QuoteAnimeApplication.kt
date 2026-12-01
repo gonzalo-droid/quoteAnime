@@ -6,7 +6,7 @@ import androidx.glance.appwidget.updateAll
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import com.gondroid.quoteanime.domain.usecase.GetUserPreferencesUseCase
-import com.gondroid.quoteanime.domain.usecase.RestorePurchasesUseCase
+import com.gondroid.quoteanime.domain.usecase.SyncEntitlementUseCase
 import com.gondroid.quoteanime.notification.RoutineWidgetScheduler
 import com.gondroid.quoteanime.notification.WidgetScheduler
 import com.gondroid.quoteanime.presentation.ads.AdsConsentManager
@@ -29,7 +29,7 @@ class QuoteAnimeApplication : Application(), Configuration.Provider {
     @Inject lateinit var widgetScheduler: WidgetScheduler
     @Inject lateinit var routineWidgetScheduler: RoutineWidgetScheduler
     @Inject lateinit var getUserPreferences: GetUserPreferencesUseCase
-    @Inject lateinit var restorePurchases: RestorePurchasesUseCase
+    @Inject lateinit var syncEntitlement: SyncEntitlementUseCase
     @Inject lateinit var adsConsentManager: AdsConsentManager
 
     /** Language the widgets were last drawn in — see [onConfigurationChanged]. */
@@ -53,10 +53,10 @@ class QuoteAnimeApplication : Application(), Configuration.Provider {
         adsConsentManager.startAdsIfAllowed()
     }
 
-    /** Catches a subscription cancelled/expired outside the app — see [RestorePurchasesUseCase]. */
+    /** Catches a subscription cancelled/expired outside the app — see [SyncEntitlementUseCase]. */
     private fun syncPremiumEntitlement() {
         CoroutineScope(Dispatchers.IO + SupervisorJob()).launch {
-            restorePurchases()
+            syncEntitlement()
         }
     }
 

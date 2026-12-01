@@ -101,8 +101,8 @@ private fun CancelSubscriptionSheetContent(
             )
             LostBenefitRow(
                 icon = Icons.Filled.AutoAwesome,
-                title = stringResource(R.string.paywall_benefit_themes_title),
-                body = stringResource(R.string.cancel_sheet_loss_themes)
+                title = stringResource(R.string.paywall_benefit_widget_title),
+                body = stringResource(R.string.cancel_sheet_loss_widget)
             )
         }
 

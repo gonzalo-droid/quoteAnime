@@ -7,6 +7,7 @@ import com.gondroid.quoteanime.analytics.RoutineAnalytics
 import com.gondroid.quoteanime.domain.repository.HabitRepository
 import com.gondroid.quoteanime.domain.usecase.ArchiveHabitUseCase
 import com.gondroid.quoteanime.domain.usecase.CalculateStreakUseCase
+import com.gondroid.quoteanime.domain.usecase.ObserveProtectedGapsUseCase
 import com.gondroid.quoteanime.domain.usecase.DeleteHabitUseCase
 import com.gondroid.quoteanime.domain.usecase.ToggleCompletionResult
 import com.gondroid.quoteanime.domain.usecase.ToggleHabitCompletionUseCase
@@ -17,6 +18,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Clock
@@ -33,6 +35,7 @@ class HabitDetailViewModel @Inject constructor(
     private val unarchiveHabit: UnarchiveHabitUseCase,
     private val deleteHabit: DeleteHabitUseCase,
     private val calculateStreak: CalculateStreakUseCase,
+    private val observeProtectedGaps: ObserveProtectedGapsUseCase,
     private val reminderScheduler: HabitReminderScheduler,
     private val routineWidgetScheduler: RoutineWidgetScheduler,
     private val analytics: RoutineAnalytics,
@@ -63,9 +66,9 @@ class HabitDetailViewModel @Inject constructor(
 
     private fun observeCompletions() {
         viewModelScope.launch {
-            repository.getCompletions(habitId).collect { dates ->
+            combine(repository.getCompletions(habitId), observeProtectedGaps(), ::Pair).collect { (dates, gaps) ->
                 _uiState.update {
-                    it.copy(completions = dates.toSet(), streak = calculateStreak(dates, today()))
+                    it.copy(completions = dates.toSet(), streak = calculateStreak(dates, today(), gaps))
                 }
             }
         }

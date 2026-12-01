@@ -344,9 +344,18 @@
     <string name="paywall_benefit_habits_title">Unlimited habits</string>
     <string name="paywall_benefit_habits_body">No more 3-active-habit limit — create as many as you need.</string>
     <string name="paywall_benefit_ads_title">No ads</string>
-    <string name="paywall_benefit_ads_body">Browse the quote catalog with no banners.</string>
-    <string name="paywall_benefit_themes_title">Exclusive themes</string>
-    <string name="paywall_benefit_themes_body">Unlock exclusive theme collections, like Pokémon and Black Clover.</string>
+    <string name="paywall_benefit_ads_body">Use the app with no banners or full-screen ads.</string>
+    <string name="paywall_benefit_widget_title">Per-habit widget</string>
+    <string name="paywall_benefit_widget_body">Put each habit\'s map on your home screen.</string>
+    <string name="paywall_benefit_stats_title">Statistics</string>
+    <string name="paywall_benefit_stats_body">Your week, month and year, compared with the previous period.</string>
+    <string name="paywall_benefit_streak_title">Streak protector</string>
+    <string name="paywall_benefit_streak_body">Forgives up to 2 single missed days a month for each habit.</string>
+    <string name="paywall_restore">Restore purchases</string>
+    <string name="paywall_restore_nothing">We found no purchases to restore.</string>
+    <string name="paywall_restore_failed">We couldn\'t restore your purchases. Please try again later.</string>
+    <string name="paywall_price_monthly">%1$s per month</string>
+    <string name="paywall_price_annual">%1$s per year</string>
     <string name="paywall_subscribe">Subscribe</string>
     <string name="paywall_disclaimer">Cancel anytime from Google Play.</string>
     <string name="paywall_already_premium">✨ You\'re premium</string>
@@ -358,7 +367,7 @@
     <string name="paywall_purchase_cancelled">Purchase cancelled.</string>
     <string name="paywall_purchase_error">Something went wrong with the purchase. Please try again.</string>
     <string name="settings_premium_title">Premium</string>
-    <string name="settings_premium_subtitle_free">Unlimited habits, no ads, and exclusive themes</string>
+    <string name="settings_premium_subtitle_free">Unlimited habits, no ads, statistics and more</string>
     <string name="settings_premium_subtitle_active">Active ✨</string>
     <string name="routine_limit_reached_upgrade">Upgrade to premium</string>
 
@@ -369,7 +378,7 @@
     <string name="cancel_sheet_intro">If you cancel, you\'ll lose these when your current period ends:</string>
     <string name="cancel_sheet_loss_habits">You go back to the 3-active-habit limit.</string>
     <string name="cancel_sheet_loss_ads">The banners come back to the catalog.</string>
-    <string name="cancel_sheet_loss_themes">Pokémon, Black Clover and the rest get locked again.</string>
+    <string name="cancel_sheet_loss_widget">You won\'t be able to add per-habit widgets, see statistics or use the streak protector.</string>
     <string name="cancel_sheet_reassurance">Relax — you keep everything until the end of the period you already paid for.</string>
     <string name="cancel_sheet_keep">Stay premium</string>
     <string name="cancel_sheet_confirm">Cancel anyway</string>
@@ -420,4 +429,26 @@
     <string name="emotion_sacrifice">Sacrifice</string>
     <string name="emotion_hope">Hope</string>
     <string name="emotion_pride">Pride</string>
+
+    <!-- Premium -->
+    <string name="stats_title">Statistics</string>
+    <string name="stats_week">Week</string>
+    <string name="stats_month">Month</string>
+    <string name="stats_year">Year</string>
+    <string name="stats_empty">No habits in this period yet.</string>
+    <string name="stats_percent_title">Completion</string>
+    <string name="stats_percent">%1$d%%</string>
+    <string name="stats_completed_title">Days completed</string>
+    <string name="stats_completed">%1$d of %2$d</string>
+    <string name="stats_streak_title">Best streak</string>
+    <string name="stats_up">Up %1$d points from the previous period</string>
+    <string name="stats_down">Down %1$d points from the previous period</string>
+    <string name="stats_same">Same as the previous period</string>
+    <string name="stats_no_previous">No previous period to compare with</string>
+    <plurals name="stats_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <string name="habit_widget_configure_locked">The per-habit widget is part of Premium. You can get it in AnimeQuotes, under Settings › Premium.</string>
+    <string name="habit_widget_configure_open_app">Open AnimeQuotes</string>
 </resources>
