@@ -177,7 +177,10 @@ class RoutineViewModel @Inject constructor(
 
     fun onUnarchiveHabit(habitId: String) {
         viewModelScope.launch {
-            unarchiveHabit(habitId)
+            if (!unarchiveHabit(habitId)) {
+                _uiState.update { it.copy(message = RoutineMessage.LimitReached) }
+                return@launch
+            }
             routineWidgetScheduler.triggerImmediateUpdate()
         }
     }

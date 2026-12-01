@@ -71,4 +71,12 @@ class GetRoutineStatsUseCaseTest {
         assertEquals(203, stats(StatsPeriod.YEAR).expected)
         assertEquals(2, stats(StatsPeriod.YEAR).bestStreak)
     }
+
+    @Test
+    fun `the previous month is clamped to its last day`() = runTest {
+        // 31 March compares with the 28 days of February, 7 of them done.
+        given(habit("a", "2026-01-01") to (1..7).map { "2026-02-0$it" })
+
+        assertEquals(25, useCase(StatsPeriod.MONTH, LocalDate.parse("2026-03-31")).first().previousPercent)
+    }
 }

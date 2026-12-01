@@ -129,6 +129,7 @@ fun HabitDetailContent(
     val snackbarHostState = remember { SnackbarHostState() }
     val futureMessage = stringResource(R.string.routine_message_future_day)
     val outsideMessage = stringResource(R.string.routine_message_outside_range)
+    val limitMessage = stringResource(R.string.routine_message_unarchive_limit)
     // Both destructive-ish actions always confirm first — archiving is reversible but hides
     // the habit, deleting is permanent — neither should fire straight off a single tap.
     var pendingAction by remember { mutableStateOf<PendingAction?>(null) }
@@ -137,6 +138,7 @@ fun HabitDetailContent(
         val message = when (state.message) {
             HabitDetailMessage.FutureDayNotAllowed -> futureMessage
             HabitDetailMessage.OutsideHabitRange -> outsideMessage
+            HabitDetailMessage.LimitReached -> limitMessage
             null -> null
         }
         if (message != null) {

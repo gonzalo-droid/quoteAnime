@@ -329,7 +329,7 @@ class RoutineViewModelTest {
     @Test
     fun `given an archived habit id, when restored, then the use case is invoked`() = runTest {
         every { getActiveHabits(today) } returns flowOf(emptyList())
-        coEvery { unarchiveHabit("h1") } returns Unit
+        coEvery { unarchiveHabit("h1") } returns true
 
         val viewModel = buildViewModel()
         viewModel.onUnarchiveHabit("h1")

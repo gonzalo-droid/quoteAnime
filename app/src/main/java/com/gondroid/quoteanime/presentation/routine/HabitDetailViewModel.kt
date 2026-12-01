@@ -121,7 +121,10 @@ class HabitDetailViewModel @Inject constructor(
     fun onUnarchive() {
         val habitSnapshot = _uiState.value.habit ?: return
         viewModelScope.launch {
-            unarchiveHabit(habitId)
+            if (!unarchiveHabit(habitId)) {
+                _uiState.update { it.copy(message = HabitDetailMessage.LimitReached) }
+                return@launch
+            }
             val restored = habitSnapshot.copy(isArchived = false)
             reminderScheduler.schedule(restored)
             _uiState.update { it.copy(habit = restored) }

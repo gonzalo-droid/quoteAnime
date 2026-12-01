@@ -449,4 +449,5 @@
     </plurals>
     <string name="habit_widget_configure_locked">El widget por hábito es parte de Premium. Puedes obtenerlo en AnimeQuotes, en Ajustes › Premium.</string>
     <string name="habit_widget_configure_open_app">Abrir AnimeQuotes</string>
+    <string name="routine_message_unarchive_limit">Llegaste al límite de hábitos activos de tu plan. Archiva uno para restaurar este.</string>
 </resources>

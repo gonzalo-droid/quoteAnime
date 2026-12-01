@@ -11,6 +11,7 @@ import com.gondroid.quoteanime.domain.model.BillingErrorReason
 import com.gondroid.quoteanime.domain.model.BillingPurchaseResult
 import com.gondroid.quoteanime.domain.model.SubscriptionOffer
 import com.gondroid.quoteanime.domain.repository.RestoreResult
+import com.gondroid.quoteanime.notification.RoutineWidgetScheduler
 import com.gondroid.quoteanime.util.MainDispatcherRule
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -20,6 +21,7 @@ import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -28,6 +30,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import java.io.IOException
 
 class BillingRepositoryImplTest {
 
@@ -37,14 +40,18 @@ class BillingRepositoryImplTest {
     private val client = mockk<RevenueCatClient>()
     private val dataStore = mockk<UserPreferencesDataStore>(relaxed = true)
     private val crashReporter = mockk<CrashReporter>(relaxed = true)
+    private val widgets = mockk<RoutineWidgetScheduler>(relaxed = true)
+    private val storedPremium = MutableStateFlow(false)
     private val activity = mockk<Activity>()
     private val offer = SubscriptionOffer("\$rc_monthly", "$2.99", "P1M", freeTrialDays = 7)
-    private val repository by lazy { BillingRepositoryImpl(client, dataStore, crashReporter) }
+    private val repository by lazy { BillingRepositoryImpl(client, dataStore, crashReporter, widgets) }
     private val onCustomerChanged = slot<() -> Unit>()
 
     @Before
     fun setup() {
         every { client.start(capture(onCustomerChanged)) } returns true
+        every { dataStore.isPremium } returns storedPremium
+        coEvery { dataStore.setPremium(any()) } answers { storedPremium.value = firstArg() }
     }
 
     private fun error(failure: Failure) = RevenueCatException(failure, failure.name)
@@ -59,12 +66,13 @@ class BillingRepositoryImplTest {
         assertTrue(repository.queryOffers().isEmpty())
         assertEquals(RestoreResult.FAILED, repository.restorePurchases())
         coVerify(exactly = 0) { dataStore.setPremium(any()) }
-        coVerify(exactly = 0) { client.isPremium() }
+        coVerify(exactly = 0) { client.isPremium(any()) }
     }
 
     @Test
     fun `a sync writes what RevenueCat answers`() = runTest {
-        coEvery { client.isPremium() } returnsMany listOf(true, false)
+        coEvery { client.isPremium(fresh = false) } returnsMany listOf(true, false)
+        coEvery { client.isPremium(fresh = true) } returns false
 
         repository.syncEntitlement()
         repository.syncEntitlement()
@@ -75,7 +83,7 @@ class BillingRepositoryImplTest {
     @Test
     fun `a failed sync never touches the entitlement`() = runTest {
         Failure.entries.forEach { failure ->
-            coEvery { client.isPremium() } throws error(failure)
+            coEvery { client.isPremium(any()) } throws error(failure)
             repository.syncEntitlement()
         }
 
@@ -84,7 +92,7 @@ class BillingRepositoryImplTest {
 
     @Test
     fun `a customer change reported by the SDK re-reads the entitlement`() = runTest {
-        coEvery { client.isPremium() } returnsMany listOf(false, true)
+        coEvery { client.isPremium(any()) } returnsMany listOf(false, true)
         repository.syncEntitlement()
 
         onCustomerChanged.captured()
@@ -96,7 +104,7 @@ class BillingRepositoryImplTest {
     @Test
     fun `a sync that started before the purchase cannot overwrite it`() = runTest {
         val staleRead = CompletableDeferred<Boolean>()
-        coEvery { client.isPremium() } coAnswers { staleRead.await() }
+        coEvery { client.isPremium(any()) } coAnswers { staleRead.await() }
         coEvery { client.purchase(activity, offer.id) } returns true
 
         val sync = launch(mainDispatcherRule.testDispatcher) { repository.syncEntitlement() }
@@ -171,5 +179,85 @@ class BillingRepositoryImplTest {
         coEvery { client.offers() } throws error(Failure.OTHER)
 
         assertTrue(repository.queryOffers().isEmpty())
+    }
+
+    @Test
+    fun `a paying user keeps premium offline when the cache has expired`() = runTest {
+        storedPremium.value = true
+        coEvery { client.isPremium(fresh = false) } returns false
+        coEvery { client.isPremium(fresh = true) } throws error(Failure.NETWORK)
+
+        repository.syncEntitlement()
+
+        assertTrue(storedPremium.value)
+    }
+
+    @Test
+    fun `a free user is never fetched from the server on every sync`() = runTest {
+        coEvery { client.isPremium(fresh = false) } returns false
+
+        repository.syncEntitlement()
+
+        coVerify(exactly = 0) { client.isPremium(fresh = true) }
+    }
+
+    @Test
+    fun `a double tap opens the store once and a later tap works`() = runTest {
+        val sheet = CompletableDeferred<Boolean>()
+        coEvery { client.purchase(any(), any()) } coAnswers { sheet.await() }
+
+        repository.launchPurchaseFlow(activity, offer)
+        repository.launchPurchaseFlow(activity, offer)
+        sheet.complete(true)
+        advanceUntilIdle()
+        coVerify(exactly = 1) { client.purchase(any(), any()) }
+
+        repository.launchPurchaseFlow(activity, offer)
+        advanceUntilIdle()
+        coVerify(exactly = 2) { client.purchase(any(), any()) }
+    }
+
+    @Test
+    fun `an already owned plan is recovered instead of failing`() = runTest {
+        coEvery { client.purchase(any(), any()) } throws error(Failure.ALREADY_OWNED)
+        coEvery { client.restore() } returns true
+
+        repository.purchaseEvents.test {
+            repository.launchPurchaseFlow(activity, offer)
+            assertEquals(BillingPurchaseResult.Success, awaitItem())
+        }
+        assertTrue(storedPremium.value)
+    }
+
+    @Test
+    fun `an open store sheet does not block a sync`() = runTest {
+        coEvery { client.purchase(any(), any()) } coAnswers { CompletableDeferred<Boolean>().await() }
+        coEvery { client.isPremium(any()) } returns false
+        repository.launchPurchaseFlow(activity, offer)
+
+        repository.syncEntitlement()
+
+        coVerify(exactly = 1) { client.isPremium(fresh = false) }
+    }
+
+    @Test
+    fun `the widgets are redrawn only when the entitlement changes`() = runTest {
+        coEvery { client.isPremium(any()) } returns true
+
+        repository.syncEntitlement()
+        repository.syncEntitlement()
+
+        verify(exactly = 1) { widgets.triggerImmediateUpdate() }
+    }
+
+    @Test
+    fun `a full disk or an SDK that cannot start never crashes`() = runTest {
+        coEvery { client.isPremium(any()) } returns true
+        coEvery { dataStore.setPremium(any()) } throws IOException()
+        repository.syncEntitlement()
+
+        every { client.start(any()) } throws IllegalStateException()
+        assertTrue(BillingRepositoryImpl(client, dataStore, crashReporter, widgets).queryOffers().isEmpty())
+        verify(exactly = 2) { crashReporter.recordNonFatal(any(), any()) }
     }
 }

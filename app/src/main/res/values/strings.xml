@@ -451,4 +451,5 @@
     </plurals>
     <string name="habit_widget_configure_locked">The per-habit widget is part of Premium. You can get it in AnimeQuotes, under Settings › Premium.</string>
     <string name="habit_widget_configure_open_app">Open AnimeQuotes</string>
+    <string name="routine_message_unarchive_limit">Your plan\'s limit of active habits is reached. Archive one to restore this one.</string>
 </resources>

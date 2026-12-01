@@ -173,7 +173,7 @@ class HabitDetailViewModelTest {
     @Test
     fun `given an archived habit, when restored, then the use case runs and the habit stays open with isArchived false`() = runTest {
         coEvery { repository.getHabit("h1") } returns habit.copy(isArchived = true)
-        coEvery { unarchiveHabit("h1") } returns Unit
+        coEvery { unarchiveHabit("h1") } returns true
         val viewModel = buildViewModel()
         advanceUntilIdle()
 
@@ -198,5 +198,32 @@ class HabitDetailViewModelTest {
         coVerify(exactly = 1) { deleteHabit("h1") }
         coVerify(exactly = 1) { reminderScheduler.cancel("h1") }
         assertTrue(viewModel.uiState.value.isDeleted)
+    }
+
+    @Test
+    fun `given the limit is reached, when restoring, then it stays archived and says so`() = runTest {
+        coEvery { repository.getHabit("h1") } returns habit.copy(isArchived = true)
+        coEvery { unarchiveHabit("h1") } returns false
+        val viewModel = buildViewModel()
+        advanceUntilIdle()
+
+        viewModel.onUnarchive()
+        advanceUntilIdle()
+
+        assertEquals(HabitDetailMessage.LimitReached, viewModel.uiState.value.message)
+        assertEquals(true, viewModel.uiState.value.habit?.isArchived)
+    }
+
+    @Test
+    fun `given the streak protector, when loaded, then it reaches the streak`() = runTest {
+        every { repository.getCompletions("h1") } returns flowOf(listOf(today, today.minusDays(2)))
+        val viewModel = HabitDetailViewModel(
+            SavedStateHandle(mapOf("habitId" to "h1")), repository, toggleHabitCompletion, archiveHabit,
+            unarchiveHabit, deleteHabit, calculateStreak, mockk { every { this@mockk.invoke() } returns flowOf(2) },
+            reminderScheduler, routineWidgetScheduler, analytics, fixedClock
+        )
+        advanceUntilIdle()
+
+        assertEquals(2, viewModel.uiState.value.streak.current)
     }
 }

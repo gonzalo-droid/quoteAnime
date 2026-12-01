@@ -5,6 +5,7 @@ import android.content.Context
 import com.gondroid.quoteanime.BuildConfig
 import com.gondroid.quoteanime.di.PremiumGate
 import com.gondroid.quoteanime.domain.model.SubscriptionOffer
+import com.revenuecat.purchases.CacheFetchPolicy
 import com.revenuecat.purchases.CustomerInfo
 import com.revenuecat.purchases.Package
 import com.revenuecat.purchases.PurchaseParams
@@ -25,7 +26,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 class RevenueCatException(val failure: Failure, message: String) : Exception(message) {
-    enum class Failure { CANCELLED, PENDING, NETWORK, STORE_UNAVAILABLE, OTHER }
+    enum class Failure { CANCELLED, PENDING, ALREADY_OWNED, NETWORK, STORE_UNAVAILABLE, OTHER }
 }
 
 /** Thin seam over the SDK's singleton, so the entitlement rules can be unit tested. */
@@ -34,7 +35,8 @@ interface RevenueCatClient {
     fun start(onCustomerChanged: () -> Unit): Boolean
 
     /** These throw [RevenueCatException]; a Boolean is whether `premium` is active. */
-    suspend fun isPremium(): Boolean
+    /** [fresh] asks the server and fails offline; otherwise the SDK may answer from a stale cache. */
+    suspend fun isPremium(fresh: Boolean): Boolean
     suspend fun offers(): List<SubscriptionOffer>
     suspend fun purchase(activity: Activity, offerId: String): Boolean
     suspend fun restore(): Boolean
@@ -60,8 +62,10 @@ class RevenueCatSdkClient @Inject constructor(
         return true
     }
 
-    override suspend fun isPremium(): Boolean =
-        translateErrors { Purchases.sharedInstance.awaitCustomerInfo().hasPremium }
+    override suspend fun isPremium(fresh: Boolean): Boolean = translateErrors {
+        val policy = if (fresh) CacheFetchPolicy.FETCH_CURRENT else CacheFetchPolicy.CACHED_OR_FETCHED
+        Purchases.sharedInstance.awaitCustomerInfo(policy).hasPremium
+    }
 
     override suspend fun offers(): List<SubscriptionOffer> = translateErrors {
         val available = Purchases.sharedInstance.awaitOfferings().current?.availablePackages.orEmpty()
@@ -95,6 +99,7 @@ class RevenueCatSdkClient @Inject constructor(
                 else -> when (e.code) {
                     PurchasesErrorCode.PurchaseCancelledError -> RevenueCatException.Failure.CANCELLED
                     PurchasesErrorCode.PaymentPendingError -> RevenueCatException.Failure.PENDING
+                    PurchasesErrorCode.ProductAlreadyPurchasedError -> RevenueCatException.Failure.ALREADY_OWNED
                     PurchasesErrorCode.NetworkError -> RevenueCatException.Failure.NETWORK
                     PurchasesErrorCode.StoreProblemError,
                     PurchasesErrorCode.PurchaseNotAllowedError -> RevenueCatException.Failure.STORE_UNAVAILABLE

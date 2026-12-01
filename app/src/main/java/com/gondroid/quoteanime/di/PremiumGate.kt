@@ -32,10 +32,9 @@ class PremiumGate(val paymentsEnabled: Boolean) {
     /** Only for adding one: a widget already on the home screen keeps working. */
     fun canAddHabitWidget(isPremium: Boolean): Boolean = isPremium || !paymentsEnabled
 
-    /** With payments off nothing is premium-only, so no template shows a lock. */
+    /** No theme is sold, whatever the remote list says: they belong to other brands. */
     fun availableTemplates(templates: List<HabitTemplate>): List<HabitTemplate> =
-        if (paymentsEnabled) templates
-        else templates.map { if (it.isPremiumOnly) it.copy(isPremiumOnly = false) else it }
+        templates.map { if (it.isPremiumOnly) it.copy(isPremiumOnly = false) else it }
 
     companion object {
         /**

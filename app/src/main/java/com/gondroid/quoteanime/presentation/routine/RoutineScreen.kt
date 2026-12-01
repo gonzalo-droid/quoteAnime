@@ -104,6 +104,7 @@ fun RoutineContent(
     val snackbarHostState = remember { SnackbarHostState() }
     val futureMessage = stringResource(R.string.routine_message_future_day)
     val outsideMessage = stringResource(R.string.routine_message_outside_range)
+    val limitMessage = stringResource(R.string.routine_message_unarchive_limit)
     // Confirmed at the screen level (not per-card) so every card's "Archivar" reuses the
     // same dialog instead of each needing its own AlertDialog instance.
     var pendingArchiveHabitId by remember { mutableStateOf<String?>(null) }
@@ -112,6 +113,7 @@ fun RoutineContent(
         val message = when (state.message) {
             RoutineMessage.FutureDayNotAllowed -> futureMessage
             RoutineMessage.OutsideHabitRange -> outsideMessage
+            RoutineMessage.LimitReached -> limitMessage
             null -> null
         }
         if (message != null) {

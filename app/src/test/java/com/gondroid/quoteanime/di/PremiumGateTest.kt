@@ -2,7 +2,6 @@ package com.gondroid.quoteanime.di
 
 import com.gondroid.quoteanime.domain.model.DefaultHabitTemplates
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -23,8 +22,10 @@ class PremiumGateTest {
     }
 
     @Test
-    fun `given payments on, when templates are filtered, then the list is untouched`() {
-        assertSame(DefaultHabitTemplates.ALL, paid.availableTemplates(DefaultHabitTemplates.ALL))
+    fun `given payments on, when the remote list locks a theme, then it is free anyway`() {
+        val locked = DefaultHabitTemplates.ALL.map { it.copy(isPremiumOnly = true) }
+
+        assertEquals(DefaultHabitTemplates.ALL, paid.availableTemplates(locked))
     }
 
     @Test

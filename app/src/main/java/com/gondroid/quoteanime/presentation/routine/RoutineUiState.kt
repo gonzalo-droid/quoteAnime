@@ -6,7 +6,8 @@ import java.time.LocalDate
 
 enum class RoutineMessage {
     FutureDayNotAllowed,
-    OutsideHabitRange
+    OutsideHabitRange,
+    LimitReached
 }
 
 enum class RoutineFilter {
