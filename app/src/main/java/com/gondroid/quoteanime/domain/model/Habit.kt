@@ -23,4 +23,9 @@ data class Habit(
     /** True when [date] falls inside the habit's active window. */
     fun isActiveOn(date: LocalDate): Boolean =
         !date.isBefore(startDate) && (endDate == null || !date.isAfter(endDate))
+
+    /** A reminder without days never fires, so it is stored as no reminder. */
+    fun normalizeReminder(): Habit =
+        if (reminderTime == null || reminderDays.isEmpty()) copy(reminderTime = null, reminderDays = emptySet())
+        else this
 }

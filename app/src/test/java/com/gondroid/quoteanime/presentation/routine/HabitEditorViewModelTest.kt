@@ -26,6 +26,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
+import io.mockk.verify
 import org.junit.Test
 import java.time.Clock
 import java.time.DayOfWeek
@@ -197,5 +198,50 @@ class HabitEditorViewModelTest {
 
         assertNotNull(captured)
         assertEquals(emptySet<DayOfWeek>(), captured)
+    }
+
+    @Test
+    fun `given a habit stored with a reminder without days, when opened, then the reminder is off`() = runTest {
+        coEvery { repository.getHabit("h1") } returns Habit(
+            id = "h1", title = "Leer", iconKey = "book", colorIndex = 0, startDate = today,
+            reminderTime = LocalTime.of(7, 0)
+        )
+
+        val viewModel = buildViewModel(habitId = "h1")
+        advanceUntilIdle()
+
+        assertEquals(false, viewModel.uiState.value.reminderEnabled)
+    }
+
+    @Test
+    fun `given no days picked, when the reminder is turned on again, then every day is selected`() = runTest {
+        val viewModel = buildViewModel()
+        advanceUntilIdle()
+        viewModel.onReminderToggled(true)
+        DayOfWeek.entries.forEach(viewModel::onReminderDayToggled)
+        assertEquals(emptySet<DayOfWeek>(), viewModel.uiState.value.reminderDays)
+
+        viewModel.onReminderToggled(false)
+        viewModel.onReminderToggled(true)
+
+        assertEquals(DayOfWeek.entries.toSet(), viewModel.uiState.value.reminderDays)
+    }
+
+    @Test
+    fun `given the habit was saved without a reminder, when created, then analytics says so`() = runTest {
+        coEvery {
+            createHabit(any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+        } returns CreateHabitResult.Success(
+            Habit(id = "h1", title = "Leer", iconKey = "book", colorIndex = 0, startDate = today)
+        )
+        val viewModel = buildViewModel()
+        advanceUntilIdle()
+        viewModel.onReminderToggled(true)
+        DayOfWeek.entries.forEach(viewModel::onReminderDayToggled)
+
+        viewModel.onSave()
+        advanceUntilIdle()
+
+        verify { analytics.trackHabitCreated(any(), any(), hasReminder = false, any()) }
     }
 }

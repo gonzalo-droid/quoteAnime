@@ -50,12 +50,12 @@ class CreateHabitUseCase @Inject constructor(
             startDate = startDate,
             endDate = endDate,
             reminderTime = reminderTime,
-            reminderDays = if (reminderTime == null) emptySet() else reminderDays,
+            reminderDays = reminderDays,
             templateId = templateId,
             coverAnimeSlug = coverAnimeSlug,
             isArchived = false,
             createdAt = System.currentTimeMillis()
-        )
+        ).normalizeReminder()
         repository.saveHabit(habit)
         return CreateHabitResult.Success(habit)
     }

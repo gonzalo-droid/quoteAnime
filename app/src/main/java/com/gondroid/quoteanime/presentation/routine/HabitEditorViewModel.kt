@@ -81,7 +81,8 @@ class HabitEditorViewModel @Inject constructor(
                     colorIndex = habit.colorIndex,
                     startDate = habit.startDate,
                     endDate = habit.endDate,
-                    reminderEnabled = habit.reminderTime != null,
+                    // Habits saved before normalizeReminder() can hold a time without days; it never fired.
+                    reminderEnabled = habit.normalizeReminder().reminderTime != null,
                     reminderTime = habit.reminderTime ?: it.reminderTime,
                     reminderDays = habit.reminderDays.ifEmpty { it.reminderDays },
                     themeKey = habit.coverAnimeSlug
@@ -128,7 +129,12 @@ class HabitEditorViewModel @Inject constructor(
         _uiState.update { it.copy(endDate = date, error = null) }
 
     fun onReminderToggled(enabled: Boolean) =
-        _uiState.update { it.copy(reminderEnabled = enabled) }
+        _uiState.update {
+            it.copy(
+                reminderEnabled = enabled,
+                reminderDays = if (enabled) it.reminderDays.ifEmpty { DayOfWeek.entries.toSet() } else it.reminderDays
+            )
+        }
 
     fun onReminderTimeChanged(time: LocalTime) =
         _uiState.update { it.copy(reminderTime = time) }
@@ -164,7 +170,7 @@ class HabitEditorViewModel @Inject constructor(
                 analytics.trackHabitCreated(
                     templateId = state.templateId,
                     isCustom = state.templateId == null,
-                    hasReminder = state.reminderEnabled,
+                    hasReminder = result.habit.reminderTime != null,
                     hasEndDate = state.endDate != null
                 )
                 _uiState.update { it.copy(isSaved = true) }
@@ -193,9 +199,9 @@ class HabitEditorViewModel @Inject constructor(
             templateId = state.templateId,
             coverAnimeSlug = state.themeKey
         )
-        when (updateHabit(edited)) {
+        when (val result = updateHabit(edited)) {
             is UpdateHabitResult.Success -> {
-                reminderScheduler.schedule(edited)
+                reminderScheduler.schedule(result.habit)
                 _uiState.update { it.copy(isSaved = true) }
                 routineWidgetScheduler.triggerImmediateUpdate()
             }

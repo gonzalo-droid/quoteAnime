@@ -33,4 +33,7 @@ data class HabitEditorUiState(
     val isPremium: Boolean = false
 ) {
     val isEditing: Boolean get() = habitId != null
+
+    /** The switch is on but nothing would fire; saving stores it as off. */
+    val reminderHasNoDays: Boolean get() = reminderEnabled && reminderDays.isEmpty()
 }

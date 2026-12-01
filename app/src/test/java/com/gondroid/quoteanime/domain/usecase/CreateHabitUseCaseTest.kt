@@ -45,7 +45,8 @@ class CreateHabitUseCaseTest {
         title: String = "Entrenar",
         description: String? = null,
         startDate: LocalDate = today,
-        endDate: LocalDate? = null
+        endDate: LocalDate? = null,
+        reminderDays: Set<DayOfWeek> = setOf(DayOfWeek.MONDAY)
     ) = useCase(
         title = title,
         description = description,
@@ -54,7 +55,7 @@ class CreateHabitUseCaseTest {
         startDate = startDate,
         endDate = endDate,
         reminderTime = LocalTime.of(7, 0),
-        reminderDays = setOf(DayOfWeek.MONDAY),
+        reminderDays = reminderDays,
         templateId = null
     )
 
@@ -133,5 +134,16 @@ class CreateHabitUseCaseTest {
         val result = create(title = "  Leer  ") as CreateHabitResult.Success
 
         assertEquals("Leer", result.habit.title)
+    }
+
+    @Test
+    fun `given a reminder without days, when creating, then it is saved as no reminder`() = runTest {
+        coEvery { repository.countActiveHabits() } returns 0
+        coJustRun { repository.saveHabit(any()) }
+
+        val result = create(reminderDays = emptySet()) as CreateHabitResult.Success
+
+        assertEquals(null, result.habit.reminderTime)
+        coVerify(exactly = 1) { repository.saveHabit(result.habit) }
     }
 }

@@ -21,7 +21,8 @@ class UpdateHabitUseCase @Inject constructor(
             return UpdateHabitResult.InvalidDateRange
         }
 
-        repository.saveHabit(habit)
-        return UpdateHabitResult.Success(habit)
+        val saved = habit.normalizeReminder()
+        repository.saveHabit(saved)
+        return UpdateHabitResult.Success(saved)
     }
 }

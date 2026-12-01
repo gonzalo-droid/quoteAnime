@@ -16,6 +16,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 - Ajustes › Idioma decía que las frases solo están en español; ahora dice que se muestran en el idioma elegido cuando tienen traducción.
+- Un recordatorio de hábito ya no queda encendido sin días: el editor avisa, y si guardas igual se guarda apagado. Al encenderlo sin días elegidos se marcan los siete.
 
 ## [1.2.0] - 2026-11-17
 
