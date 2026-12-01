@@ -330,11 +330,35 @@ class RoutineViewModelTest {
     fun `given an archived habit id, when restored, then the use case is invoked`() = runTest {
         every { getActiveHabits(today) } returns flowOf(emptyList())
         coEvery { unarchiveHabit("h1") } returns true
+        coEvery { habitRepository.getHabit("h1") } returns habit("h1")
 
         val viewModel = buildViewModel()
         viewModel.onUnarchiveHabit("h1")
         advanceUntilIdle()
 
         coVerify(exactly = 1) { unarchiveHabit("h1") }
+    }
+
+    @Test
+    fun `given an archived habit, when restored, then its reminder is scheduled again`() = runTest {
+        every { getActiveHabits(today) } returns flowOf(emptyList())
+        coEvery { unarchiveHabit("h1") } returns true
+        coEvery { habitRepository.getHabit("h1") } returns habit("h1")
+
+        buildViewModel().onUnarchiveHabit("h1")
+        advanceUntilIdle()
+
+        verify(exactly = 1) { reminderScheduler.schedule(habit("h1")) }
+    }
+
+    @Test
+    fun `given the plan limit, when a restore is refused, then no reminder is scheduled`() = runTest {
+        every { getActiveHabits(today) } returns flowOf(emptyList())
+        coEvery { unarchiveHabit("h1") } returns false
+
+        buildViewModel().onUnarchiveHabit("h1")
+        advanceUntilIdle()
+
+        verify(exactly = 0) { reminderScheduler.schedule(any()) }
     }
 }

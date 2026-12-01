@@ -6,12 +6,15 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ## [Unreleased]
 
 ### Added
-- **Premium con RevenueCat** (apagado hasta la 1.3.0): planes mensual y anual, "Restaurar compras" y el período junto al precio.
+- **Premium con RevenueCat** (apagado hasta crear los productos y las claves): planes mensual y anual, "Restaurar compras" y el período junto al precio.
 - **Estadísticas** de semana, mes y año y **protector de racha** (2 días sueltos al mes por hábito), solo con Premium y con los pagos encendidos.
 
 ### Changed
 - Con los pagos encendidos, agregar un widget por hábito es Premium; el que ya está puesto sigue funcionando.
 - Los temas Pokémon y Black Clover son gratis.
+
+### Fixed
+- Restaurar un hábito archivado desde la lista vuelve a programar su recordatorio.
 
 ## [1.2.1] - 2026-12-01
 

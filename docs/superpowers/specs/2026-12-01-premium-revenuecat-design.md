@@ -1,6 +1,6 @@
 # Premium con RevenueCat
 
-Aprobado el 2026-12-01. Versión objetivo: 1.3.0, después de publicar la 1.2.1 (Android) y la 1.2.2 (iOS).
+Aprobado el 2026-12-01. Versión objetivo: 1.3.0, la próxima que se publica en ambas tiendas. La 1.2.1 (Android) y la 1.2.2 (iOS) no salen por separado: sus cambios van en la 1.3.0.
 
 **Por qué:** vender una suscripción mensual o anual en ambas apps sin servidor propio.
 

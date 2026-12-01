@@ -181,6 +181,7 @@ class RoutineViewModel @Inject constructor(
                 _uiState.update { it.copy(message = RoutineMessage.LimitReached) }
                 return@launch
             }
+            habitRepository.getHabit(habitId)?.let(reminderScheduler::schedule)
             routineWidgetScheduler.triggerImmediateUpdate()
         }
     }
