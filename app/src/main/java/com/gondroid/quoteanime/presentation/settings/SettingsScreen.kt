@@ -166,7 +166,7 @@ fun SettingsScreen(
 
                 item { SectionDivider() }
 
-                if (PremiumGate.PAYMENTS_ENABLED) {
+                if (PremiumGate.PAYMENTS_ON) {
                     item {
                         PremiumSettingsRow(
                             isPremium = uiState.isPremium,

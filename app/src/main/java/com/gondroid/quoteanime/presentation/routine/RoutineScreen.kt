@@ -221,7 +221,7 @@ fun RoutineContent(
                                 textAlign = TextAlign.Center,
                                 modifier = Modifier.fillMaxWidth()
                             )
-                            if (PremiumGate.PAYMENTS_ENABLED) {
+                            if (PremiumGate.PAYMENTS_ON) {
                                 TextButton(onClick = onNavigateToPaywall) {
                                     Text(stringResource(R.string.routine_limit_reached_upgrade))
                                 }

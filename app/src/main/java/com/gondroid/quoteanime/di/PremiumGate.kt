@@ -1,5 +1,6 @@
 package com.gondroid.quoteanime.di
 
+import com.gondroid.quoteanime.BuildConfig
 import com.gondroid.quoteanime.domain.model.HabitTemplate
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -18,7 +19,7 @@ import javax.inject.Singleton
 @Singleton
 class PremiumGate(val paymentsEnabled: Boolean) {
 
-    @Inject constructor() : this(PAYMENTS_ENABLED)
+    @Inject constructor() : this(PAYMENTS_ON)
 
     fun maxActiveHabits(isPremium: Boolean): Int =
         if (isPremium || !paymentsEnabled) UNLIMITED_HABITS else FREE_HABIT_LIMIT
@@ -42,6 +43,9 @@ class PremiumGate(val paymentsEnabled: Boolean) {
          * paywall entries and restores the free-plan limits; the billing code never left.
          */
         const val PAYMENTS_ENABLED = false
+
+        /** What the app uses: [PAYMENTS_ENABLED], or a debug build run with `-PquoteAnime.payments=true`. */
+        val PAYMENTS_ON: Boolean = PAYMENTS_ENABLED || BuildConfig.PAYMENTS_DEBUG
         const val PROTECTED_GAPS_PER_MONTH = 2
         const val FREE_HABIT_LIMIT = 3
         const val UNLIMITED_HABITS = Int.MAX_VALUE

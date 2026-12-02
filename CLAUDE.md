@@ -207,7 +207,8 @@ com.gondroid.quoteanime/
 
 - Producto de suscripción: `premium_subscription` (declarado en `BillingRepository`). Debe existir en Play Console con al menos un base plan, si no el paywall queda sin planes
 - `BillingRepositoryImpl` usa RevenueCat a través de `RevenueCatClient` (entitlement `premium`); RevenueCat valida y reconoce las compras. Una consulta fallida nunca escribe `IS_PREMIUM`
-- El SDK no arranca con los pagos apagados ni sin clave: propiedad de Gradle `QUOTEANIME_REVENUECAT_KEY` (la **pública**, en `~/.gradle/gradle.properties`)
+- El SDK no arranca con los pagos apagados ni sin clave. Claves públicas en `~/.gradle/gradle.properties`: `QUOTEANIME_REVENUECAT_KEY` (Play, release; el build falla si es una `test_`) y `QUOTEANIME_REVENUECAT_TEST_KEY` (Test Store, solo debug)
+- Probar compras sin Play: `./gradlew installDebug -PquoteAnime.payments=true` enciende los pagos en debug (`PremiumGate.PAYMENTS_ON`) contra la Test Store de RevenueCat (proyecto AnimeQuotes). `PAYMENTS_ENABLED` sigue siendo el interruptor publicado
 - Premium: sin anuncios, hábitos ilimitados, agregar widgets por hábito, estadísticas (`presentation/stats`, `GetRoutineStatsUseCase`) y protector de racha (`ObserveProtectedGapsUseCase`)
 - El entitlement se guarda en DataStore (`IS_PREMIUM`) y se re-sincroniza con RevenueCat en cada arranque y al volver al frente
 

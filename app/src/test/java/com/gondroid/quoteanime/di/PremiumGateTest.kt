@@ -39,7 +39,8 @@ class PremiumGateTest {
     @Test
     fun `the shipped build keeps payments off`() {
         // Flip this test together with PAYMENTS_ENABLED once the subscription exists in Play Console.
-        assertEquals(false, PremiumGate().paymentsEnabled)
+        // The constant, not PAYMENTS_ON: a debug run with -PquoteAnime.payments=true may turn that on.
+        assertEquals(false, PremiumGate.PAYMENTS_ENABLED)
     }
 
     @Test
