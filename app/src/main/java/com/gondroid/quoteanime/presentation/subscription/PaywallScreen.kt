@@ -124,6 +124,7 @@ fun PaywallContent(
     val playUnavailableMessage = stringResource(R.string.paywall_error_play_unavailable)
     val networkErrorMessage = stringResource(R.string.paywall_error_network)
 
+    val restoredMessage = stringResource(R.string.paywall_restore_success)
     val nothingToRestoreMessage = stringResource(R.string.paywall_restore_nothing)
     val restoreFailedMessage = stringResource(R.string.paywall_restore_failed)
 
@@ -135,6 +136,7 @@ fun PaywallContent(
             PaywallMessage.PLAY_UNAVAILABLE -> playUnavailableMessage
             PaywallMessage.NETWORK -> networkErrorMessage
             PaywallMessage.MANAGE_UNAVAILABLE -> manageUnavailableMessage
+            PaywallMessage.RESTORED -> restoredMessage
             PaywallMessage.NOTHING_TO_RESTORE -> nothingToRestoreMessage
             PaywallMessage.RESTORE_FAILED -> restoreFailedMessage
             null -> null

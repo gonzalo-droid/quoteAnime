@@ -352,6 +352,7 @@
     <string name="paywall_benefit_streak_title">Protector de racha</string>
     <string name="paywall_benefit_streak_body">Perdona hasta 2 días sueltos al mes en cada hábito.</string>
     <string name="paywall_restore">Restaurar compras</string>
+    <string name="paywall_restore_success">Listo, restauramos tu suscripción.</string>
     <string name="paywall_restore_nothing">No encontramos compras para restaurar.</string>
     <string name="paywall_restore_failed">No pudimos restaurar tus compras. Inténtalo más tarde.</string>
     <string name="paywall_price_monthly">%1$s al mes</string>

@@ -86,7 +86,7 @@ class PaywallViewModel @Inject constructor(
     fun onRestore() {
         viewModelScope.launch {
             val message = when (restorePurchases()) {
-                RestoreResult.RESTORED -> null // the screen switches to its premium state
+                RestoreResult.RESTORED -> PaywallMessage.RESTORED
                 RestoreResult.NOTHING_TO_RESTORE -> PaywallMessage.NOTHING_TO_RESTORE
                 RestoreResult.NETWORK -> PaywallMessage.NETWORK
                 RestoreResult.FAILED -> PaywallMessage.RESTORE_FAILED

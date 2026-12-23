@@ -352,6 +352,7 @@
     <string name="paywall_benefit_streak_title">Streak protector</string>
     <string name="paywall_benefit_streak_body">Forgives up to 2 single missed days a month for each habit.</string>
     <string name="paywall_restore">Restore purchases</string>
+    <string name="paywall_restore_success">Done — your subscription is back.</string>
     <string name="paywall_restore_nothing">We found no purchases to restore.</string>
     <string name="paywall_restore_failed">We couldn\'t restore your purchases. Please try again later.</string>
     <string name="paywall_price_monthly">%1$s per month</string>

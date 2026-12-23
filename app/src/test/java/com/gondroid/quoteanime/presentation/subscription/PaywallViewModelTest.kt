@@ -123,11 +123,11 @@ class PaywallViewModelTest {
     }
 
     @Test
-    fun `restoring tells the user when there was nothing or it failed`() = runTest {
+    fun `restoring always tells the user what happened`() = runTest {
         every { observePremiumStatus() } returns flowOf(false)
         val viewModel = buildViewModel()
         val expected = mapOf(
-            RestoreResult.RESTORED to null,
+            RestoreResult.RESTORED to PaywallMessage.RESTORED,
             RestoreResult.NOTHING_TO_RESTORE to PaywallMessage.NOTHING_TO_RESTORE,
             RestoreResult.NETWORK to PaywallMessage.NETWORK,
             RestoreResult.FAILED to PaywallMessage.RESTORE_FAILED

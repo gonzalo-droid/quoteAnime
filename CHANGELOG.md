@@ -15,6 +15,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 - Restaurar un hábito archivado desde la lista vuelve a programar su recordatorio.
+- "Restaurar compras" confirma cuando la suscripción vuelve; antes no decía nada.
 
 ## [1.2.1] - 2026-12-01
 

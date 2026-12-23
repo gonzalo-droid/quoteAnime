@@ -9,6 +9,7 @@ enum class PaywallMessage {
     PLAY_UNAVAILABLE,
     NETWORK,
     MANAGE_UNAVAILABLE,
+    RESTORED,
     NOTHING_TO_RESTORE,
     RESTORE_FAILED
 }
