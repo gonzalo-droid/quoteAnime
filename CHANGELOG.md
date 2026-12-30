@@ -6,6 +6,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ## [Unreleased]
 
 ### Added
+- Doble tap sobre una frase (Inicio y detalle del Catálogo) la guarda en favoritos con un corazón animado. Nunca la quita: para eso está el botón.
 - Crashlytics registra como errores no fatales los fallos que la app antes callaba: el worker de notificaciones de frases y la lectura de frases y plantillas de hábitos en Realtime Database (permisos o error del servidor). Se suman a los de billing que ya se reportaban.
 - Crashlytics recolecta solo en release. En debug está apagado; `./gradlew installDebug -PquoteAnime.crashlytics=true` lo enciende para mandar un crash de prueba.
 

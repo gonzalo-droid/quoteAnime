@@ -170,7 +170,8 @@ private fun HomeContent(
 
                     QuoteContent(
                         quote = quote,
-                        pageOffset = pageOffset
+                        pageOffset = pageOffset,
+                        onLike = { onToggleFavorite(quote) }
                     )
                 }
 
@@ -214,10 +215,12 @@ private fun SettingsButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
 @Composable
 private fun QuoteContent(
     quote: Quote,
-    pageOffset: Float
+    pageOffset: Float,
+    onLike: () -> Unit
 ) {
     QuoteDetailContent(
         quote = quote,
+        onLike = onLike,
         modifier = Modifier.graphicsLayer {
             alpha = 1f - (pageOffset * 0.4f).coerceIn(0f, 0.4f)
         }
