@@ -108,6 +108,7 @@
     <string name="habit_editor_reminder">Reminder</string>
     <string name="habit_editor_reminder_time">Time</string>
     <string name="habit_editor_reminder_days">Days</string>
+    <string name="habit_editor_reminder_no_days">Pick at least one day. With no days, the reminder stays off.</string>
     <string name="habit_editor_save">Save</string>
     <string name="habit_editor_cancel">Cancel</string>
     <string name="habit_editor_error_blank">Give the habit a name.</string>

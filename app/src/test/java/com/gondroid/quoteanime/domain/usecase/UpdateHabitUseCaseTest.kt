@@ -11,6 +11,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.time.LocalTime
 import java.time.LocalDate
 
 /**
@@ -83,5 +84,16 @@ class UpdateHabitUseCaseTest {
         archiveHabit("h1")
 
         coVerify(exactly = 1) { repository.archiveHabit("h1") }
+    }
+
+    @Test
+    fun `given a reminder without days, when updated, then it is saved and returned as no reminder`() = runTest {
+        coEvery { repository.getHabit("h1") } returns habit
+        coJustRun { repository.saveHabit(any()) }
+
+        val result = updateHabit(habit.copy(reminderTime = LocalTime.of(8, 0)))
+
+        assertEquals(UpdateHabitResult.Success(habit), result)
+        coVerify(exactly = 1) { repository.saveHabit(habit) }
     }
 }

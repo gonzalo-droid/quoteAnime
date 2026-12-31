@@ -108,6 +108,7 @@
     <string name="habit_editor_reminder">Recordatorio</string>
     <string name="habit_editor_reminder_time">Hora</string>
     <string name="habit_editor_reminder_days">Días</string>
+    <string name="habit_editor_reminder_no_days">Elige al menos un día. Sin días, el recordatorio queda apagado.</string>
     <string name="habit_editor_save">Guardar</string>
     <string name="habit_editor_cancel">Cancelar</string>
     <string name="habit_editor_error_blank">Ponle un nombre al hábito.</string>
