@@ -5,6 +5,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+- Doble tap sobre una frase (Inicio y detalle del Catálogo) la guarda en favoritos con un corazón animado. Nunca la quita: para eso está el botón.
+
 ## [1.2.1] - 2026-12-01
 
 ### Added
