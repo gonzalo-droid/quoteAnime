@@ -131,4 +131,19 @@ class AnimeSelectionTest {
     fun `given no quotes, then there is no pick`() {
         assertNull(emptyList<Quote>().pickRandomFromAnimes(setOf("Naruto")))
     }
+
+    @Test
+    fun `animeSummaries counts quotes per anime, sorted, and skips quotes without anime`() {
+        fun quote(id: String, anime: String?, slug: String? = null) =
+            Quote(id = id, anime = anime, author = null, quote = "q", animeSlug = slug)
+
+        val summaries = listOf(
+            quote("1", "Naruto"), quote("2", "Bleach", "bleach"), quote("3", "Naruto", "naruto"), quote("4", null), quote("5", " ")
+        ).animeSummaries()
+
+        assertEquals(
+            listOf(AnimeSummary("Bleach", "bleach", 1), AnimeSummary("Naruto", "naruto", 2)),
+            summaries
+        )
+    }
 }

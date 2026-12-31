@@ -109,8 +109,9 @@ com.gondroid.quoteanime/
 - Recibe `onNavigateToCatalog: (categoryId: String?) -> Unit` (no el NavController)
 
 ### CatalogScreen
-- Filtros: `CatalogFilter` sealed class — `Favorites`, `All`, `ByEmotion(categoryId)`
-- `CatalogViewModel` usa `flatMapLatest` sobre `_selectedFilter: CatalogFilter?`: `Favorites` → `getFavoriteQuotes()` (Room), `All` → `getAllQuotes()`, `ByEmotion` → `getQuotesByCategory()` (RTDB), y `null` → **lista vacía** (ya no significa "favoritos"). El cambio de filtro es instantáneo porque Kotlin Flows cancelan el anterior
+- Filtros: `CatalogFilter` sealed class — `Favorites`, `All`, `Animes` (la lista de animes), `ByAnime(anime)`, `ByEmotion(categoryId)`
+- `CatalogViewModel` usa `flatMapLatest` sobre `_selectedFilter: CatalogFilter?`: `Favorites` → `getFavoriteQuotes()` (Room), `All`/`Animes`/`ByAnime` → `getAllQuotes()`, `ByEmotion` → `getQuotesByCategory()` (RTDB), y `null` → **lista vacía** (ya no significa "favoritos"). El cambio de filtro es instantáneo porque Kotlin Flows cancelan el anterior
+- Explorar por anime no toca la selección de Ajustes. Volver desde `ByAnime` lleva a `Animes`. El color de cada anime sale de `AnimeColors.kt` por `animeSlug` (morado si falta); iOS repite la lista en `AnimeSummary.swift`
 - El filtro inicial viene de `SavedStateHandle` — permite navegar desde Home con categoría preseleccionada
 - `key = { it.id }` en `LazyColumn` evita recomposiciones innecesarias al hacer toggle de favorito
 

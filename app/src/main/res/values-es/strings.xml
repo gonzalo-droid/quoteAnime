@@ -312,6 +312,11 @@
     <string name="catalog_all">Todas</string>
     <string name="catalog_by_emotion">Por emoción</string>
     <string name="catalog_empty_state">No hay frases disponibles</string>
+    <string name="catalog_animes">Animes</string>
+    <plurals name="catalog_anime_quotes">
+        <item quantity="one">%1$d frase</item>
+        <item quantity="other">%1$d frases</item>
+    </plurals>
 
     <string name="notification_toggle_title">Activar notificaciones</string>
     <string name="notification_toggle_subtitle">Recibe una frase motivacional en tu horario</string>

@@ -312,6 +312,11 @@
     <string name="catalog_all">All</string>
     <string name="catalog_by_emotion">By emotion</string>
     <string name="catalog_empty_state">No quotes available</string>
+    <string name="catalog_animes">Anime</string>
+    <plurals name="catalog_anime_quotes">
+        <item quantity="one">%1$d quote</item>
+        <item quantity="other">%1$d quotes</item>
+    </plurals>
 
     <string name="notification_toggle_title">Enable notifications</string>
     <string name="notification_toggle_subtitle">Get a motivational quote on your schedule</string>

@@ -17,21 +17,29 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.filled.Nightlight
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Psychology
@@ -48,6 +56,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -62,6 +71,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -70,6 +80,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gondroid.quoteanime.R
+import com.gondroid.quoteanime.domain.model.AnimeSummary
 import com.gondroid.quoteanime.domain.model.Quote
 import com.gondroid.quoteanime.presentation.components.BannerAd
 import com.gondroid.quoteanime.presentation.components.DetailActionButton
@@ -78,6 +89,7 @@ import com.gondroid.quoteanime.presentation.components.QuoteDetailContent
 import com.gondroid.quoteanime.presentation.home.createShareBitmap
 import com.gondroid.quoteanime.presentation.home.shareQuoteAsBitmap
 import com.gondroid.quoteanime.ui.theme.AccentPurple
+import com.gondroid.quoteanime.ui.theme.BgDark
 import com.gondroid.quoteanime.ui.theme.HeartRed
 import kotlinx.coroutines.launch
 
@@ -123,7 +135,10 @@ fun CatalogScreen(
     // Pre-cargar el interstitial al entrar al catálogo
     androidx.compose.runtime.LaunchedEffect(Unit) { adManager.preload(context) }
 
-    // Internal back navigation (Detail → List → Selector)
+    // Held here so the anime list keeps its position after opening one and coming back
+    val animesListState = rememberLazyListState()
+
+    // Internal back navigation (Detail → List → Selector; an anime's list → Animes → Selector)
     BackHandler(enabled = uiState.selectedQuote != null) { viewModel.onBackFromDetail() }
     BackHandler(enabled = uiState.selectedQuote == null && uiState.selectedFilter != null) {
         viewModel.onBackFromList()
@@ -196,12 +211,30 @@ fun CatalogScreen(
             )
         }
 
+        uiState.selectedFilter == CatalogFilter.Animes -> {
+            CatalogListScaffold(
+                title = stringResource(R.string.catalog_animes),
+                isLoading = uiState.isLoading,
+                isEmpty = uiState.isEmpty,
+                onBack = { viewModel.onBackFromList() }
+            ) { padding ->
+                AnimeList(
+                    animes = uiState.animes,
+                    listState = animesListState,
+                    onAnimeSelected = { viewModel.onFilterSelected(CatalogFilter.ByAnime(it)) },
+                    modifier = Modifier.padding(padding)
+                )
+            }
+        }
+
         uiState.selectedFilter != null -> {
             val filter = uiState.selectedFilter!!
             CatalogListContent(
                 filterLabel = when (filter) {
                     is CatalogFilter.Favorites -> stringResource(R.string.catalog_favorites)
                     is CatalogFilter.All -> stringResource(R.string.catalog_all)
+                    is CatalogFilter.Animes -> stringResource(R.string.catalog_animes)
+                    is CatalogFilter.ByAnime -> filter.anime
                     // Resolved here, not stored in the filter: the label must follow the
                     // device language, and a filter restored from navigation only has the id.
                     is CatalogFilter.ByEmotion ->
@@ -269,22 +302,29 @@ private fun CatalogSelectorContent(
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            // Primary actions row: Favorites + All
+            // Primary actions row: solid colour, so they stand apart from the tinted emotions
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 PrimaryFilterCard(
                     label = stringResource(R.string.catalog_favorites),
                     icon = Icons.Default.Favorite,
-                    color = AccentPurple,
+                    color = HeartRed,
                     modifier = Modifier.weight(1f),
                     onClick = { onFilterSelected(CatalogFilter.Favorites) }
                 )
                 PrimaryFilterCard(
+                    label = stringResource(R.string.catalog_animes),
+                    icon = Icons.Default.LiveTv,
+                    color = Color(0xFFFFB74D),
+                    modifier = Modifier.weight(1f),
+                    onClick = { onFilterSelected(CatalogFilter.Animes) }
+                )
+                PrimaryFilterCard(
                     label = stringResource(R.string.catalog_all),
                     icon = Icons.Default.GridView,
-                    color = Color(0xFF42A5F5),
+                    color = AccentPurple,
                     modifier = Modifier.weight(1f),
                     onClick = { onFilterSelected(CatalogFilter.All) }
                 )
@@ -336,12 +376,10 @@ private fun PrimaryFilterCard(
     modifier: Modifier = Modifier
 ) {
     Card(
-        modifier = modifier
-            .height(96.dp)
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = color.copy(alpha = 0.14f)),
-        border = BorderStroke(1.dp, color.copy(alpha = 0.32f))
+        onClick = onClick,
+        modifier = modifier.height(112.dp),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = color, contentColor = BgDark)
     ) {
         Column(
             modifier = Modifier.fillMaxSize(),
@@ -351,15 +389,15 @@ private fun PrimaryFilterCard(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = color,
-                modifier = Modifier.size(30.dp)
+                modifier = Modifier.size(32.dp)
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = label,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 14.sp,
-                color = MaterialTheme.colorScheme.onBackground
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 16.sp),
+                modifier = Modifier.padding(horizontal = 6.dp)
             )
         }
     }
@@ -402,9 +440,70 @@ private fun EmotionCard(
     }
 }
 
-// ── 2. Quote list ─────────────────────────────────────────────────────────────
+// ── 2. Lists: animes and quotes ───────────────────────────────────────────────
 
-@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun AnimeList(
+    animes: List<AnimeSummary>,
+    onAnimeSelected: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    listState: LazyListState = rememberLazyListState()
+) {
+    LazyColumn(
+        state = listState,
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        items(animes, key = { it.name }) { anime ->
+            AnimeCard(anime = anime, onClick = { onAnimeSelected(anime.name) })
+        }
+    }
+}
+
+@Composable
+private fun AnimeCard(anime: AnimeSummary, onClick: () -> Unit) {
+    val color = animeColor(anime.slug)
+    Card(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = color.copy(alpha = 0.22f)),
+        border = BorderStroke(1.dp, color.copy(alpha = 0.55f))
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 76.dp)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Surface(color = color, shape = CircleShape, modifier = Modifier.size(12.dp)) {}
+            Spacer(modifier = Modifier.width(14.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = anime.name,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+                Text(
+                    text = pluralStringResource(
+                        R.plurals.catalog_anime_quotes, anime.quoteCount, anime.quoteCount
+                    ),
+                    fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.75f)
+                )
+            }
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.75f)
+            )
+        }
+    }
+}
+
 @Composable
 private fun CatalogListContent(
     filterLabel: String,
@@ -415,12 +514,46 @@ private fun CatalogListContent(
     onQuoteSelected: (Quote) -> Unit,
     onToggleFavorite: (Quote) -> Unit
 ) {
+    CatalogListScaffold(
+        title = filterLabel,
+        isLoading = isLoading,
+        isEmpty = isEmpty,
+        onBack = onBack
+    ) { padding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            items(quotes, key = { it.id }) { quote ->
+                QuoteCard(
+                    quote = quote,
+                    onToggleFavorite = onToggleFavorite,
+                    modifier = Modifier.clickable { onQuoteSelected(quote) }
+                )
+            }
+        }
+    }
+}
+
+/** Top bar plus the loading and empty states every catalogue list shares. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CatalogListScaffold(
+    title: String,
+    isLoading: Boolean,
+    isEmpty: Boolean,
+    onBack: () -> Unit,
+    content: @Composable (PaddingValues) -> Unit
+) {
     Scaffold(
         topBar = {
             TopAppBar(
                 title = {
                     Text(
-                        filterLabel,
+                        title,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onBackground
                     )
@@ -465,23 +598,7 @@ private fun CatalogListContent(
                 }
             }
 
-            else -> {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(padding),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    items(quotes, key = { it.id }) { quote ->
-                        QuoteCard(
-                            quote = quote,
-                            onToggleFavorite = onToggleFavorite,
-                            modifier = Modifier.clickable { onQuoteSelected(quote) }
-                        )
-                    }
-                }
-            }
+            else -> content(padding)
         }
     }
 }
@@ -528,6 +645,21 @@ private fun PreviewCatalogSelector() {
         CatalogSelectorContent(
             onNavigateBack = {},
             onFilterSelected = {}
+        )
+    }
+}
+
+@Preview(name = "Lista de animes", showBackground = true, backgroundColor = 0xFF0C0C1E)
+@Composable
+private fun PreviewAnimeList() {
+    QuoteAnimeTheme {
+        AnimeList(
+            animes = listOf(
+                AnimeSummary("Attack on Titan", "attack-on-titan", 31),
+                AnimeSummary("Chainsaw Man", "chainsaw-man", 1),
+                AnimeSummary("Naruto", "naruto", 32)
+            ),
+            onAnimeSelected = {}
         )
     }
 }
@@ -631,7 +763,7 @@ private fun PreviewPrimaryFilterCardFavorites() {
         PrimaryFilterCard(
             label = stringResource(R.string.catalog_favorites),
             icon = Icons.Default.Favorite,
-            color = AccentPurple,
+            color = HeartRed,
             onClick = {}
         )
     }

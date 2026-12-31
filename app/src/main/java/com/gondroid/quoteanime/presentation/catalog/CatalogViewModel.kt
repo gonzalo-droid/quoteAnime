@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gondroid.quoteanime.domain.model.Quote
+import com.gondroid.quoteanime.domain.model.animeSummaries
 import com.gondroid.quoteanime.domain.usecase.GetAllQuotesUseCase
 import com.gondroid.quoteanime.domain.usecase.GetFavoriteQuotesUseCase
 import com.gondroid.quoteanime.domain.usecase.GetQuotesByCategoryUseCase
@@ -58,8 +59,13 @@ class CatalogViewModel @Inject constructor(
             CatalogFilter.Favorites -> getFavoriteQuotes()
                 .map<List<Quote>, QuotesState> { QuotesState.Ready(it) }
                 .onStart { emit(QuotesState.Loading) }
-            CatalogFilter.All -> getAllQuotes()
+            CatalogFilter.All, CatalogFilter.Animes -> getAllQuotes()
                 .map<List<Quote>, QuotesState> { QuotesState.Ready(it) }
+                .onStart { emit(QuotesState.Loading) }
+            is CatalogFilter.ByAnime -> getAllQuotes()
+                .map<List<Quote>, QuotesState> { quotes ->
+                    QuotesState.Ready(quotes.filter { it.anime == filter.anime })
+                }
                 .onStart { emit(QuotesState.Loading) }
             is CatalogFilter.ByEmotion -> getQuotesByCategory(filter.categoryId)
                 .map<List<Quote>, QuotesState> { QuotesState.Ready(it) }
@@ -78,6 +84,7 @@ class CatalogViewModel @Inject constructor(
             selectedFilter = filter,
             selectedQuote = quoteId?.let { id -> quotes.find { it.id == id } },
             quotes = quotes,
+            animes = if (filter == CatalogFilter.Animes) quotes.animeSummaries() else emptyList(),
             isLoading = state is QuotesState.Loading,
             isPremium = isPremium
         )
@@ -95,8 +102,9 @@ class CatalogViewModel @Inject constructor(
         _selectedQuoteId.update { null }
     }
 
+    /** An anime's quotes go back to the anime list; every other list, to the selector. */
     fun onBackFromList() {
-        _selectedFilter.update { null }
+        _selectedFilter.update { if (it is CatalogFilter.ByAnime) CatalogFilter.Animes else null }
         _selectedQuoteId.update { null }
     }
 
