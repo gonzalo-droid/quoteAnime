@@ -9,6 +9,7 @@ import com.gondroid.quoteanime.domain.model.StreakState
 import com.gondroid.quoteanime.domain.repository.HabitRepository
 import com.gondroid.quoteanime.domain.usecase.ArchiveHabitUseCase
 import com.gondroid.quoteanime.domain.usecase.CalculateStreakUseCase
+import com.gondroid.quoteanime.domain.usecase.ObserveProtectedGapsUseCase
 import com.gondroid.quoteanime.domain.usecase.GetActiveHabitsUseCase
 import com.gondroid.quoteanime.domain.usecase.GetArchivedHabitsUseCase
 import com.gondroid.quoteanime.domain.usecase.GetGlobalStreakUseCase
@@ -53,6 +54,7 @@ class RoutineViewModel @Inject constructor(
      *  directly for the same kind of one-off read. */
     private val habitRepository: HabitRepository,
     private val calculateStreak: CalculateStreakUseCase,
+    private val observeProtectedGaps: ObserveProtectedGapsUseCase,
     /** Injected so tests can pin "today" instead of depending on the device clock. */
     private val clock: Clock
 ) : ViewModel() {
@@ -91,6 +93,8 @@ class RoutineViewModel @Inject constructor(
                         globalStreak = snapshot.streak,
                         isLoading = false,
                         maxHabits = premiumGate.maxActiveHabits(snapshot.isPremium),
+                        showStats = premiumGate.paymentsEnabled,
+                        canOpenStats = premiumGate.hasPremiumFeatures(snapshot.isPremium),
                         filter = snapshot.filter,
                         today = today
                     )
@@ -149,7 +153,7 @@ class RoutineViewModel @Inject constructor(
      */
     private suspend fun trackStreakChange(habitId: String, previousStreak: Int) {
         val dates = habitRepository.getCompletions(habitId).first()
-        val newStreak = calculateStreak(dates, today())
+        val newStreak = calculateStreak(dates, today(), observeProtectedGaps().first())
         when {
             newStreak.current in STREAK_MILESTONES && newStreak.current > previousStreak ->
                 analytics.trackStreakMilestone(newStreak.current)
@@ -173,7 +177,11 @@ class RoutineViewModel @Inject constructor(
 
     fun onUnarchiveHabit(habitId: String) {
         viewModelScope.launch {
-            unarchiveHabit(habitId)
+            if (!unarchiveHabit(habitId)) {
+                _uiState.update { it.copy(message = RoutineMessage.LimitReached) }
+                return@launch
+            }
+            habitRepository.getHabit(habitId)?.let(reminderScheduler::schedule)
             routineWidgetScheduler.triggerImmediateUpdate()
         }
     }

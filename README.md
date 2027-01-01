@@ -84,7 +84,7 @@ com.gondroid.quoteanime/
 │   │   │                        #   + entity/
 │   │   └── datastore/           # UserPreferencesDataStore (prefs + local Premium flag)
 │   ├── remote/                  # QuoteRemoteDataSource, HabitTemplateRemoteDataSource
-│   │                            #   (Firebase RTDB callbackFlow), BillingClientFactory, dto/
+│   │                            #   (Firebase RTDB callbackFlow), RevenueCatClient, dto/
 │   └── repository/              # Quote, UserPreferences, Habit and Billing implementations
 ├── domain/
 │   ├── model/                   # Quote, Category, Habit, HabitWithProgress, StreakState,

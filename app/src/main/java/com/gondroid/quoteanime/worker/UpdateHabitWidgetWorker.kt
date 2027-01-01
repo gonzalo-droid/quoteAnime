@@ -11,6 +11,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.gondroid.quoteanime.domain.repository.HabitRepository
 import com.gondroid.quoteanime.domain.usecase.CalculateStreakUseCase
+import com.gondroid.quoteanime.domain.usecase.ObserveProtectedGapsUseCase
 import com.gondroid.quoteanime.widget.HabitWidget
 import com.gondroid.quoteanime.widget.HabitWidgetState
 import dagger.assisted.Assisted
@@ -32,6 +33,7 @@ class UpdateHabitWidgetWorker @AssistedInject constructor(
     @Assisted private val workerParams: WorkerParameters,
     private val habitRepository: HabitRepository,
     private val calculateStreak: CalculateStreakUseCase,
+    private val observeProtectedGaps: ObserveProtectedGapsUseCase,
     private val clock: Clock
 ) : CoroutineWorker(context, workerParams) {
 
@@ -68,7 +70,7 @@ class UpdateHabitWidgetWorker @AssistedInject constructor(
 
         val today = LocalDate.now(clock)
         val dates = runCatching { habitRepository.getCompletions(habitId).first() }.getOrDefault(emptyList())
-        val streak = calculateStreak(dates, today)
+        val streak = calculateStreak(dates, today, observeProtectedGaps().first())
         val windowStart = today.minusWeeks(9)
         val visibleCompletions = dates.filter { !it.isBefore(windowStart) }.toSet()
 

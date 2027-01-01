@@ -209,6 +209,44 @@ class CatalogViewModelTest {
         }
     }
 
+    // ── Anime filter ──────────────────────────────────────────────────────────
+
+    @Test
+    fun `onFilterSelected Animes lists each anime with its quote count`() = runTest {
+        every { getAllQuotes() } returns flowOf(onePieceQuotes + narutoQuotes)
+        val viewModel = buildViewModel()
+
+        viewModel.uiState.test {
+            viewModel.onFilterSelected(CatalogFilter.Animes)
+            advanceUntilIdle()
+
+            val state = expectMostRecentItem()
+            assertEquals(listOf("Naruto" to 2, "One Piece" to 1), state.animes.map { it.name to it.quoteCount })
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `ByAnime shows only that anime and going back returns to the anime list`() = runTest {
+        every { getAllQuotes() } returns flowOf(narutoQuotes + onePieceQuotes)
+        val viewModel = buildViewModel()
+
+        viewModel.uiState.test {
+            viewModel.onFilterSelected(CatalogFilter.ByAnime("Naruto"))
+            advanceUntilIdle()
+            assertEquals(listOf("1", "2"), expectMostRecentItem().quotes.map { it.id })
+
+            viewModel.onBackFromList()
+            advanceUntilIdle()
+            assertEquals(CatalogFilter.Animes, expectMostRecentItem().selectedFilter)
+
+            viewModel.onBackFromList()
+            advanceUntilIdle()
+            assertNull(expectMostRecentItem().selectedFilter)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
     // ── Back navigation ───────────────────────────────────────────────────────
 
     @Test

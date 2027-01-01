@@ -2,8 +2,8 @@ package com.gondroid.quoteanime.di
 
 import com.gondroid.quoteanime.data.analytics.CrashReporter
 import com.gondroid.quoteanime.data.analytics.FirebaseCrashReporter
-import com.gondroid.quoteanime.data.remote.BillingClientFactory
-import com.gondroid.quoteanime.data.remote.PlayBillingClientFactory
+import com.gondroid.quoteanime.data.remote.RevenueCatClient
+import com.gondroid.quoteanime.data.remote.RevenueCatSdkClient
 import com.gondroid.quoteanime.data.repository.BillingRepositoryImpl
 import com.gondroid.quoteanime.data.repository.HabitRepositoryImpl
 import com.gondroid.quoteanime.data.repository.QuoteRepositoryImpl
@@ -46,7 +46,7 @@ abstract class RepositoryModule {
 
     @Binds
     @Singleton
-    abstract fun bindBillingClientFactory(impl: PlayBillingClientFactory): BillingClientFactory
+    abstract fun bindRevenueCatClient(impl: RevenueCatSdkClient): RevenueCatClient
 
     @Binds
     @Singleton

@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -57,7 +58,8 @@ fun RoutineScreen(
     onAddHabit: () -> Unit,
     onEditHabit: (String) -> Unit,
     onOpenHabitDetail: (String) -> Unit,
-    onNavigateToPaywall: () -> Unit
+    onNavigateToPaywall: () -> Unit,
+    onOpenStats: () -> Unit = {}
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -75,7 +77,8 @@ fun RoutineScreen(
         onOpenHabitDetail = onOpenHabitDetail,
         onMessageShown = viewModel::onMessageShown,
         onIntroDismissed = viewModel::onIntroDismissed,
-        onNavigateToPaywall = onNavigateToPaywall
+        onNavigateToPaywall = onNavigateToPaywall,
+        onOpenStats = onOpenStats
     )
 }
 
@@ -95,11 +98,13 @@ fun RoutineContent(
     onOpenHabitDetail: (String) -> Unit,
     onMessageShown: () -> Unit,
     onIntroDismissed: () -> Unit,
-    onNavigateToPaywall: () -> Unit
+    onNavigateToPaywall: () -> Unit,
+    onOpenStats: () -> Unit = {}
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     val futureMessage = stringResource(R.string.routine_message_future_day)
     val outsideMessage = stringResource(R.string.routine_message_outside_range)
+    val limitMessage = stringResource(R.string.routine_message_unarchive_limit)
     // Confirmed at the screen level (not per-card) so every card's "Archivar" reuses the
     // same dialog instead of each needing its own AlertDialog instance.
     var pendingArchiveHabitId by remember { mutableStateOf<String?>(null) }
@@ -108,6 +113,7 @@ fun RoutineContent(
         val message = when (state.message) {
             RoutineMessage.FutureDayNotAllowed -> futureMessage
             RoutineMessage.OutsideHabitRange -> outsideMessage
+            RoutineMessage.LimitReached -> limitMessage
             null -> null
         }
         if (message != null) {
@@ -129,6 +135,14 @@ fun RoutineContent(
                     }
                 },
                 actions = {
+                    if (state.showStats) {
+                        IconButton(onClick = if (state.canOpenStats) onOpenStats else onNavigateToPaywall) {
+                            Icon(
+                                imageVector = Icons.Filled.BarChart,
+                                contentDescription = stringResource(R.string.stats_title)
+                            )
+                        }
+                    }
                     if (state.filter == RoutineFilter.ACTIVE && state.canAddHabit) {
                         IconButton(
                             onClick = onAddHabit,
@@ -207,7 +221,7 @@ fun RoutineContent(
                                 textAlign = TextAlign.Center,
                                 modifier = Modifier.fillMaxWidth()
                             )
-                            if (PremiumGate.PAYMENTS_ENABLED) {
+                            if (PremiumGate.PAYMENTS_ON) {
                                 TextButton(onClick = onNavigateToPaywall) {
                                     Text(stringResource(R.string.routine_limit_reached_upgrade))
                                 }

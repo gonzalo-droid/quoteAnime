@@ -6,7 +6,8 @@ import java.time.LocalDate
 
 enum class RoutineMessage {
     FutureDayNotAllowed,
-    OutsideHabitRange
+    OutsideHabitRange,
+    LimitReached
 }
 
 enum class RoutineFilter {
@@ -24,6 +25,9 @@ data class RoutineUiState(
     val globalStreak: StreakState = StreakState(),
     val isLoading: Boolean = true,
     val maxHabits: Int = 0,
+    val showStats: Boolean = false,
+    /** False opens the paywall instead. */
+    val canOpenStats: Boolean = false,
     val message: RoutineMessage? = null,
     val showIntro: Boolean = false,
     val filter: RoutineFilter = RoutineFilter.ACTIVE,

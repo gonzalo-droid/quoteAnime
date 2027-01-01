@@ -7,7 +7,8 @@ import java.time.YearMonth
 
 enum class HabitDetailMessage {
     FutureDayNotAllowed,
-    OutsideHabitRange
+    OutsideHabitRange,
+    LimitReached
 }
 
 data class HabitDetailUiState(

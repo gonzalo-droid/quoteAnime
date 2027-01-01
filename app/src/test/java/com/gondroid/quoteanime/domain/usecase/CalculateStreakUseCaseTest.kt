@@ -118,4 +118,46 @@ class CalculateStreakUseCaseTest {
         assertEquals(2, result.current)
         assertEquals(5, result.best)
     }
+
+    @Test
+    fun `the protector bridges single missed days without counting them`() {
+        // Missed: 2 and 4 days ago (both in July).
+        val dates = daysAgo(0, 1, 3, 5, 6)
+
+        assertEquals(2, useCase(dates, today).current)
+        val protected = useCase(dates, today, protectedGapsPerMonth = 2)
+        assertEquals(5, protected.current)
+        assertEquals(5, protected.best)
+    }
+
+    @Test
+    fun `the third missed day of a month breaks the streak`() {
+        val result = useCase(daysAgo(0, 2, 4, 6), today, protectedGapsPerMonth = 2)
+
+        assertEquals(1, result.current)
+        assertEquals(3, result.best)
+    }
+
+    @Test
+    fun `two missed days in a row break the streak`() {
+        assertEquals(1, useCase(daysAgo(0, 3, 4), today, protectedGapsPerMonth = 2).current)
+        assertEquals(0, useCase(daysAgo(3, 4), today, protectedGapsPerMonth = 2).current)
+    }
+
+    @Test
+    fun `missing only yesterday keeps the streak alive while there is protection left`() {
+        assertEquals(0, useCase(daysAgo(2, 3), today).current)
+        assertEquals(2, useCase(daysAgo(2, 3), today, protectedGapsPerMonth = 2).current)
+        assertEquals(0, useCase(daysAgo(2, 4, 6), today, protectedGapsPerMonth = 2).current)
+    }
+
+    @Test
+    fun `each month has its own protection`() {
+        val day = LocalDate.parse("2026-08-04")
+        // Missed: July 29, July 31, August 2.
+        val dates = listOf("2026-07-28", "2026-07-30", "2026-08-01", "2026-08-03", "2026-08-04").map(LocalDate::parse)
+
+        assertEquals(5, useCase(dates, day, protectedGapsPerMonth = 2).current)
+        assertEquals(3, useCase(dates, day, protectedGapsPerMonth = 1).current)
+    }
 }

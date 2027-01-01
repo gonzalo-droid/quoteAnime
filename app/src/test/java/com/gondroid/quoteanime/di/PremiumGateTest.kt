@@ -2,7 +2,6 @@ package com.gondroid.quoteanime.di
 
 import com.gondroid.quoteanime.domain.model.DefaultHabitTemplates
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -23,8 +22,10 @@ class PremiumGateTest {
     }
 
     @Test
-    fun `given payments on, when templates are filtered, then the list is untouched`() {
-        assertSame(DefaultHabitTemplates.ALL, paid.availableTemplates(DefaultHabitTemplates.ALL))
+    fun `given payments on, when the remote list locks a theme, then it is free anyway`() {
+        val locked = DefaultHabitTemplates.ALL.map { it.copy(isPremiumOnly = true) }
+
+        assertEquals(DefaultHabitTemplates.ALL, paid.availableTemplates(locked))
     }
 
     @Test
@@ -38,6 +39,28 @@ class PremiumGateTest {
     @Test
     fun `the shipped build keeps payments off`() {
         // Flip this test together with PAYMENTS_ENABLED once the subscription exists in Play Console.
-        assertEquals(false, PremiumGate().paymentsEnabled)
+        // The constant, not PAYMENTS_ON: a debug run with -PquoteAnime.payments=true may turn that on.
+        assertEquals(false, PremiumGate.PAYMENTS_ENABLED)
+    }
+
+    @Test
+    fun `premium features need payments on and premium`() {
+        assertTrue(paid.hasPremiumFeatures(isPremium = true))
+        assertEquals(false, paid.hasPremiumFeatures(isPremium = false))
+        assertEquals(false, free.hasPremiumFeatures(isPremium = true))
+        assertEquals(2, paid.protectedGapsPerMonth(isPremium = true))
+        assertEquals(0, paid.protectedGapsPerMonth(isPremium = false))
+    }
+
+    @Test
+    fun `the habit widget is locked only when it can be bought`() {
+        assertTrue(free.canAddHabitWidget(isPremium = false))
+        assertTrue(paid.canAddHabitWidget(isPremium = true))
+        assertEquals(false, paid.canAddHabitWidget(isPremium = false))
+    }
+
+    @Test
+    fun `no bundled theme is sold`() {
+        assertTrue(DefaultHabitTemplates.ALL.none { it.isPremiumOnly })
     }
 }
