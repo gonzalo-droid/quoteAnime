@@ -10,6 +10,7 @@ import com.gondroid.quoteanime.domain.model.animeNamesOf
 import com.gondroid.quoteanime.domain.model.hasEmotion
 import com.gondroid.quoteanime.domain.model.pickRandomFromAnimes
 import com.gondroid.quoteanime.domain.repository.QuoteRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
@@ -29,14 +30,24 @@ class QuoteRepositoryImpl @Inject constructor(
     // when favorites are toggled or the list is reloaded.
     private val resolvedImages = mutableMapOf<String, String?>()
 
+    /**
+     * Called once per emission, not per quote: offline each try waits for Firebase's timeout.
+     * A failure leaves the quotes without image (the screens draw their colour) and is not
+     * cached, so the next emission tries again.
+     */
     private suspend fun getImagesMap(): Map<String, List<String>> =
-        imagesCache ?: remoteDataSource.getAnimeImages().also { imagesCache = it }
+        imagesCache ?: try {
+            remoteDataSource.getAnimeImages().also { imagesCache = it }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            emptyMap()
+        }
 
-    private suspend fun resolveImageUrl(slug: String?): String? {
+    private fun Map<String, List<String>>.imageFor(slug: String?): String? {
         if (slug == null) return null
-        val map = getImagesMap()
         return synchronized(resolvedImages) {
-            resolvedImages.getOrPut(slug) { map[slug]?.randomOrNull() }
+            resolvedImages.getOrPut(slug) { this[slug]?.randomOrNull() }
         }
     }
 
@@ -48,10 +59,11 @@ class QuoteRepositoryImpl @Inject constructor(
             remoteDataSource.getAllQuotes(),
             favoriteQuoteDao.getFavoriteIds()
         ) { dtos, favoriteIds ->
+            val images = getImagesMap()
             dtos.map { dto ->
                 dto.toDomain(
                     isFavorite = dto.id in favoriteIds,
-                    imageUrl = resolveImageUrl(dto.animeSlug)
+                    imageUrl = images.imageFor(dto.animeSlug)
                 )
             }
         }
@@ -73,8 +85,9 @@ class QuoteRepositoryImpl @Inject constructor(
                 .onStart { emit(emptyMap()) }
                 .catch { emit(emptyMap()) }
         ) { entities, englishById ->
+            val images = getImagesMap()
             entities.map { entity ->
-                entity.toDomain(imageUrl = resolveImageUrl(entity.animeSlug))
+                entity.toDomain(imageUrl = images.imageFor(entity.animeSlug))
                     .copy(quoteEn = englishById[entity.id])
             }
         }
@@ -87,7 +100,7 @@ class QuoteRepositoryImpl @Inject constructor(
             .map { it.toDomain() }
             .pickRandomFromAnimes(animes, excludeId)
             ?: return null
-        return quote.copy(imageUrl = resolveImageUrl(quote.animeSlug))
+        return quote.copy(imageUrl = getImagesMap().imageFor(quote.animeSlug))
     }
 
     override suspend fun addFavorite(quote: Quote) =
