@@ -18,8 +18,8 @@ android {
         applicationId = "com.gondroid.quoteanime"
         minSdk = 24
         targetSdk = 36
-        versionCode = 11
-        versionName = "1.2.0"
+        versionCode = 12
+        versionName = "1.2.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -31,6 +31,7 @@ android {
 
     // Release signing, read from ~/.gradle/gradle.properties (outside the repo, which is public).
     // Without those properties the release build is left unsigned instead of failing.
+    fun gradleText(name: String) = providers.gradleProperty(name).orNull.orEmpty()
     fun signingProperty(name: String) = providers.gradleProperty(name).orNull?.takeIf { it.isNotBlank() }
     val releaseKeystore = signingProperty("QUOTEANIME_KEYSTORE_PATH")
     val releaseStorePassword = signingProperty("QUOTEANIME_KEYSTORE_PASSWORD")
@@ -56,6 +57,13 @@ android {
             // in debug to send a test crash.
             manifestPlaceholders["crashlyticsCollectionEnabled"] =
                 providers.gradleProperty("quoteAnime.crashlytics").orNull == "true"
+            // RevenueCat Test Store key (test_…), from ~/.gradle/gradle.properties: fake purchases
+            // without Play. `-PquoteAnime.payments=true` turns the paywall on in debug to use it.
+            buildConfigField("String", "REVENUECAT_KEY", "\"${gradleText("QUOTEANIME_REVENUECAT_TEST_KEY")}\"")
+            buildConfigField(
+                "boolean", "PAYMENTS_DEBUG",
+                (providers.gradleProperty("quoteAnime.payments").orNull == "true").toString()
+            )
         }
         release {
             signingConfig = releaseSigning
@@ -69,6 +77,11 @@ android {
             buildConfigField("String", "AD_UNIT_INTERSTITIAL", "\"ca-app-pub-1427341798923689/1127716194\"")
             buildConfigField("boolean", "SHOW_ADS", "true") // release always shows ads
             manifestPlaceholders["crashlyticsCollectionEnabled"] = true
+            // The Play key (goog_…). A Test Store key makes the SDK crash release builds on purpose.
+            val releaseKey = gradleText("QUOTEANIME_REVENUECAT_KEY")
+            require(!releaseKey.startsWith("test_")) { "QUOTEANIME_REVENUECAT_KEY is a Test Store key" }
+            buildConfigField("String", "REVENUECAT_KEY", "\"$releaseKey\"")
+            buildConfigField("boolean", "PAYMENTS_DEBUG", "false")
         }
     }
     compileOptions {
@@ -155,8 +168,8 @@ dependencies {
     // Coil (image loading)
     implementation(libs.coil.compose)
 
-    // Billing
-    implementation(libs.billing.ktx)
+    // Subscriptions (brings Play Billing)
+    implementation(libs.revenuecat.purchases)
 
     // Test
     testImplementation(libs.junit)

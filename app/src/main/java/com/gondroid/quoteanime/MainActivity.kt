@@ -1,8 +1,10 @@
 package com.gondroid.quoteanime
 
 import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -20,7 +22,7 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.util.Consumer
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.compose.rememberNavController
-import com.gondroid.quoteanime.domain.usecase.RestorePurchasesUseCase
+import com.gondroid.quoteanime.domain.usecase.SyncEntitlementUseCase
 import com.gondroid.quoteanime.notification.NotificationHelper
 import com.gondroid.quoteanime.presentation.ads.AdsConsentManager
 import com.gondroid.quoteanime.presentation.navigation.AppDeepLink
@@ -43,7 +45,7 @@ import javax.inject.Inject
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
-    @Inject lateinit var restorePurchases: RestorePurchasesUseCase
+    @Inject lateinit var syncEntitlement: SyncEntitlementUseCase
     @Inject lateinit var adsConsentManager: AdsConsentManager
 
     private lateinit var appUpdateManager: AppUpdateManager
@@ -66,7 +68,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        // The app is always dark: the default follows the system theme and, in light mode, drew
+        // dark status bar icons over it.
+        val darkBars = SystemBarStyle.dark(Color.TRANSPARENT)
+        enableEdgeToEdge(statusBarStyle = darkBars, navigationBarStyle = darkBars)
 
         // Shows Google's ad-consent form where the law requires it, then starts the ads SDK.
         adsConsentManager.gatherConsent(this)
@@ -159,7 +164,7 @@ class MainActivity : ComponentActivity() {
      */
     override fun onStart() {
         super.onStart()
-        lifecycleScope.launch { restorePurchases() }
+        lifecycleScope.launch { syncEntitlement() }
     }
 
     override fun onDestroy() {

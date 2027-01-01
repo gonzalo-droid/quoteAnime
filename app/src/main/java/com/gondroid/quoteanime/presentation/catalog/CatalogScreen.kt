@@ -7,6 +7,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,22 +17,29 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.FormatQuote
 import androidx.compose.material.icons.filled.Nightlight
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Psychology
@@ -48,13 +56,27 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Density
+import coil.compose.AsyncImage
+import com.gondroid.quoteanime.domain.model.featured
 import com.gondroid.quoteanime.ui.theme.QuoteAnimeTheme
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,6 +84,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -70,6 +93,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gondroid.quoteanime.R
+import com.gondroid.quoteanime.domain.model.AnimeSummary
 import com.gondroid.quoteanime.domain.model.Quote
 import com.gondroid.quoteanime.presentation.components.BannerAd
 import com.gondroid.quoteanime.presentation.components.DetailActionButton
@@ -123,7 +147,10 @@ fun CatalogScreen(
     // Pre-cargar el interstitial al entrar al catálogo
     androidx.compose.runtime.LaunchedEffect(Unit) { adManager.preload(context) }
 
-    // Internal back navigation (Detail → List → Selector)
+    // Held here so the anime list keeps its position after opening one and coming back
+    val animesListState = rememberLazyListState()
+
+    // Internal back navigation (Detail → List → Selector; an anime's list → Animes → Selector)
     BackHandler(enabled = uiState.selectedQuote != null) { viewModel.onBackFromDetail() }
     BackHandler(enabled = uiState.selectedQuote == null && uiState.selectedFilter != null) {
         viewModel.onBackFromList()
@@ -145,6 +172,7 @@ fun CatalogScreen(
             QuoteDetailContent(
                 quote = quote,
                 onBack = { viewModel.onBackFromDetail() },
+                onLike = { viewModel.onToggleFavorite(quote) },
                 actions = {
                     Column(
                         modifier = Modifier
@@ -196,12 +224,30 @@ fun CatalogScreen(
             )
         }
 
+        uiState.selectedFilter == CatalogFilter.Animes -> {
+            CatalogListScaffold(
+                title = stringResource(R.string.catalog_animes),
+                isLoading = uiState.animes == null,
+                isEmpty = uiState.animes?.isEmpty() == true,
+                onBack = { viewModel.onBackFromList() }
+            ) { padding ->
+                AnimeList(
+                    animes = uiState.animes.orEmpty(),
+                    listState = animesListState,
+                    onAnimeSelected = { viewModel.onFilterSelected(CatalogFilter.ByAnime(it)) },
+                    modifier = Modifier.padding(padding)
+                )
+            }
+        }
+
         uiState.selectedFilter != null -> {
             val filter = uiState.selectedFilter!!
             CatalogListContent(
                 filterLabel = when (filter) {
                     is CatalogFilter.Favorites -> stringResource(R.string.catalog_favorites)
                     is CatalogFilter.All -> stringResource(R.string.catalog_all)
+                    is CatalogFilter.Animes -> stringResource(R.string.catalog_animes)
+                    is CatalogFilter.ByAnime -> filter.anime
                     // Resolved here, not stored in the filter: the label must follow the
                     // device language, and a filter restored from navigation only has the id.
                     is CatalogFilter.ByEmotion ->
@@ -220,6 +266,7 @@ fun CatalogScreen(
 
         else -> {
             CatalogSelectorContent(
+                animes = uiState.animes,
                 onNavigateBack = onNavigateBack,
                 onFilterSelected = { viewModel.onFilterSelected(it) }
             )
@@ -231,7 +278,8 @@ fun CatalogScreen(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun CatalogSelectorContent(
+internal fun CatalogSelectorContent(
+    animes: List<AnimeSummary>?,
     onNavigateBack: () -> Unit,
     onFilterSelected: (CatalogFilter) -> Unit
 ) {
@@ -266,145 +314,261 @@ private fun CatalogSelectorContent(
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(padding)
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(top = 8.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
-            // Primary actions row: Favorites + All
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                modifier = Modifier.padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                PrimaryFilterCard(
+                SelectorTile(
                     label = stringResource(R.string.catalog_favorites),
                     icon = Icons.Default.Favorite,
-                    color = AccentPurple,
-                    modifier = Modifier.weight(1f),
-                    onClick = { onFilterSelected(CatalogFilter.Favorites) }
+                    iconTint = HeartRed,
+                    onClick = { onFilterSelected(CatalogFilter.Favorites) },
+                    modifier = Modifier.weight(1f)
                 )
-                PrimaryFilterCard(
+                SelectorTile(
                     label = stringResource(R.string.catalog_all),
-                    icon = Icons.Default.GridView,
-                    color = Color(0xFF42A5F5),
-                    modifier = Modifier.weight(1f),
-                    onClick = { onFilterSelected(CatalogFilter.All) }
+                    icon = Icons.Default.FormatQuote,
+                    iconTint = AccentPurple,
+                    onClick = { onFilterSelected(CatalogFilter.All) },
+                    modifier = Modifier.weight(1f)
                 )
             }
 
-            // Section divider
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = stringResource(R.string.catalog_by_emotion),
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 4.dp)
-            )
-
-            // Emotion grid (2 columns)
-            emotions.chunked(2).forEach { row ->
+            Column {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 16.dp, end = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    row.forEach { emotion ->
-                        EmotionCard(
-                            emotion = emotion,
-                            modifier = Modifier.weight(1f),
-                            onClick = {
-                                onFilterSelected(
-                                    CatalogFilter.ByEmotion(emotion.categoryId, emotion.categoryId)
-                                )
-                            }
-                        )
+                    SectionTitle(stringResource(R.string.catalog_animes), Modifier.weight(1f))
+                    TextButton(onClick = { onFilterSelected(CatalogFilter.Animes) }) {
+                        Text(stringResource(R.string.catalog_see_all), color = AccentPurple)
                     }
-                    // Pad odd rows
-                    if (row.size == 1) Spacer(modifier = Modifier.weight(1f))
+                }
+                if (animes == null || animes.isNotEmpty()) {
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        if (animes == null) {
+                            items(4) {
+                                Surface(
+                                    color = MaterialTheme.colorScheme.surface,
+                                    shape = CoverShape,
+                                    modifier = Modifier.size(CoverWidth, CoverHeight)
+                                ) {}
+                            }
+                        } else {
+                            items(animes.featured(), key = { it.name }) { anime ->
+                                AnimeCover(anime, onClick = { onFilterSelected(CatalogFilter.ByAnime(anime.name)) })
+                            }
+                        }
+                    }
                 }
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Column(
+                modifier = Modifier.padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                SectionTitle(stringResource(R.string.catalog_by_emotion))
+                // One column when the text is so large that two no longer fit
+                val columns = if (LocalDensity.current.fontScale > 1.5f) 1 else 2
+                emotions.chunked(columns).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        row.forEach { emotion ->
+                            SelectorTile(
+                                label = stringResource(emotion.label),
+                                icon = emotion.icon,
+                                // The darkest emotion colours would not show on the dark surface
+                                iconTint = lerp(emotion.color, Color.White, 0.35f),
+                                containerColor = emotion.color.copy(alpha = 0.15f)
+                                    .compositeOver(MaterialTheme.colorScheme.surface),
+                                onClick = {
+                                    onFilterSelected(
+                                        CatalogFilter.ByEmotion(emotion.categoryId, emotion.categoryId)
+                                    )
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun PrimaryFilterCard(
+private fun SectionTitle(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.onBackground,
+        modifier = modifier.semantics { heading() }
+    )
+}
+
+@Composable
+private fun SelectorTile(
     label: String,
     icon: ImageVector,
-    color: Color,
+    iconTint: Color,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    containerColor: Color = MaterialTheme.colorScheme.surface
 ) {
-    Card(
-        modifier = modifier
-            .height(96.dp)
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = color.copy(alpha = 0.14f)),
-        border = BorderStroke(1.dp, color.copy(alpha = 0.32f))
+    Surface(
+        onClick = onClick,
+        modifier = modifier,
+        shape = RoundedCornerShape(14.dp),
+        color = containerColor
     ) {
-        Column(
-            modifier = Modifier.fillMaxSize(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+        Row(
+            modifier = Modifier
+                .heightIn(min = 52.dp)
+                .padding(horizontal = 14.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = color,
-                modifier = Modifier.size(30.dp)
-            )
-            Spacer(modifier = Modifier.height(8.dp))
+            Icon(imageVector = icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(22.dp))
+            Spacer(modifier = Modifier.width(10.dp))
             Text(
                 text = label,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 14.sp,
-                color = MaterialTheme.colorScheme.onBackground
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 1,
+                autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 15.sp)
             )
+        }
+    }
+}
+
+private val CoverWidth = 128.dp
+private val CoverHeight = 176.dp
+private val CoverShape = RoundedCornerShape(16.dp)
+
+/** The anime's picture with its name on top; its colour while the picture loads or if it has none. */
+@Composable
+private fun AnimeCover(anime: AnimeSummary, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.size(CoverWidth, CoverHeight),
+        shape = CoverShape,
+        color = animeColor(anime.slug),
+        contentColor = Color.White
+    ) {
+        // Most pictures have the character at the bottom and sky on top: the text goes there
+        AsyncImage(
+            model = anime.imageUrl,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            alignment = Alignment.BottomCenter,
+            modifier = Modifier.fillMaxSize()
+        )
+        // The cover has a fixed size: the name stops growing before it covers the picture
+        val density = LocalDensity.current
+        CompositionLocalProvider(
+            LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1.3f))
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            0f to Color.Black.copy(alpha = 0.8f),
+                            0.45f to Color.Black.copy(alpha = 0.6f),
+                            0.7f to Color.Transparent
+                        )
+                    )
+                    .padding(10.dp)
+            ) {
+                Text(
+                    text = anime.name,
+                    fontSize = 15.sp,
+                    lineHeight = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = pluralStringResource(R.plurals.catalog_anime_quotes, anime.quoteCount, anime.quoteCount),
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp
+                )
+            }
+        }
+    }
+}
+
+// ── 2. Lists: animes and quotes ───────────────────────────────────────────────
+
+@Composable
+internal fun AnimeList(
+    animes: List<AnimeSummary>,
+    onAnimeSelected: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    listState: LazyListState = rememberLazyListState()
+) {
+    LazyColumn(
+        state = listState,
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        items(animes, key = { it.name }) { anime ->
+            AnimeCard(anime = anime, onClick = { onAnimeSelected(anime.name) })
         }
     }
 }
 
 @Composable
-private fun EmotionCard(
-    emotion: EmotionOption,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
+private fun AnimeCard(anime: AnimeSummary, onClick: () -> Unit) {
+    val color = animeColor(anime.slug)
     Card(
-        modifier = modifier
-            .height(88.dp)
-            .clickable(onClick = onClick),
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = emotion.color.copy(alpha = 0.11f)),
-        border = BorderStroke(1.dp, emotion.color.copy(alpha = 0.28f))
+        colors = CardDefaults.cardColors(containerColor = color.copy(alpha = 0.22f)),
+        border = BorderStroke(1.dp, color.copy(alpha = 0.55f))
     ) {
-        Column(
-            modifier = Modifier.fillMaxSize(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 76.dp)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
+            Surface(color = color, shape = CircleShape, modifier = Modifier.size(12.dp)) {}
+            Spacer(modifier = Modifier.width(14.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = anime.name,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+                Text(
+                    text = pluralStringResource(
+                        R.plurals.catalog_anime_quotes, anime.quoteCount, anime.quoteCount
+                    ),
+                    fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.75f)
+                )
+            }
             Icon(
-                imageVector = emotion.icon,
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = null,
-                tint = emotion.color,
-                modifier = Modifier.size(26.dp)
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = stringResource(emotion.label),
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onBackground,
-                textAlign = TextAlign.Center
+                tint = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.75f)
             )
         }
     }
 }
 
-// ── 2. Quote list ─────────────────────────────────────────────────────────────
-
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CatalogListContent(
     filterLabel: String,
@@ -415,12 +579,46 @@ private fun CatalogListContent(
     onQuoteSelected: (Quote) -> Unit,
     onToggleFavorite: (Quote) -> Unit
 ) {
+    CatalogListScaffold(
+        title = filterLabel,
+        isLoading = isLoading,
+        isEmpty = isEmpty,
+        onBack = onBack
+    ) { padding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            items(quotes, key = { it.id }) { quote ->
+                QuoteCard(
+                    quote = quote,
+                    onToggleFavorite = onToggleFavorite,
+                    modifier = Modifier.clickable { onQuoteSelected(quote) }
+                )
+            }
+        }
+    }
+}
+
+/** Top bar plus the loading and empty states every catalogue list shares. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CatalogListScaffold(
+    title: String,
+    isLoading: Boolean,
+    isEmpty: Boolean,
+    onBack: () -> Unit,
+    content: @Composable (PaddingValues) -> Unit
+) {
     Scaffold(
         topBar = {
             TopAppBar(
                 title = {
                     Text(
-                        filterLabel,
+                        title,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onBackground
                     )
@@ -465,23 +663,7 @@ private fun CatalogListContent(
                 }
             }
 
-            else -> {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(padding),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    items(quotes, key = { it.id }) { quote ->
-                        QuoteCard(
-                            quote = quote,
-                            onToggleFavorite = onToggleFavorite,
-                            modifier = Modifier.clickable { onQuoteSelected(quote) }
-                        )
-                    }
-                }
-            }
+            else -> content(padding)
         }
     }
 }
@@ -526,8 +708,24 @@ private val sampleQuotes = listOf(
 private fun PreviewCatalogSelector() {
     QuoteAnimeTheme {
         CatalogSelectorContent(
+            animes = listOf(AnimeSummary("Naruto", "naruto", 32), AnimeSummary("Bleach", "bleach", 9)),
             onNavigateBack = {},
             onFilterSelected = {}
+        )
+    }
+}
+
+@Preview(name = "Lista de animes", showBackground = true, backgroundColor = 0xFF0C0C1E)
+@Composable
+private fun PreviewAnimeList() {
+    QuoteAnimeTheme {
+        AnimeList(
+            animes = listOf(
+                AnimeSummary("Attack on Titan", "attack-on-titan", 31),
+                AnimeSummary("Chainsaw Man", "chainsaw-man", 1),
+                AnimeSummary("Naruto", "naruto", 32)
+            ),
+            onAnimeSelected = {}
         )
     }
 }
@@ -618,37 +816,6 @@ private fun PreviewQuoteDetailFavorite() {
         QuoteDetailContent(
             quote = sampleQuote.copy(isFavorite = true),
             onBack = {}
-        )
-    }
-}
-
-// ── Componentes individuales ──────────────────────────────────────────────────
-
-@Preview(name = "Card — Favoritos", showBackground = true, widthDp = 180, heightDp = 120)
-@Composable
-private fun PreviewPrimaryFilterCardFavorites() {
-    QuoteAnimeTheme {
-        PrimaryFilterCard(
-            label = stringResource(R.string.catalog_favorites),
-            icon = Icons.Default.Favorite,
-            color = AccentPurple,
-            onClick = {}
-        )
-    }
-}
-
-@Preview(name = "Card — Emoción Amor", showBackground = true, widthDp = 180, heightDp = 110)
-@Composable
-private fun PreviewEmotionCardAmor() {
-    QuoteAnimeTheme {
-        EmotionCard(
-            emotion = EmotionOption(
-                categoryId = "amor",
-                label = R.string.emotion_love,
-                icon = Icons.Default.Favorite,
-                color = Color(0xFFE91E63)
-            ),
-            onClick = {}
         )
     }
 }

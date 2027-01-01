@@ -10,6 +10,7 @@ import com.gondroid.quoteanime.data.local.db.entity.FavoriteQuoteEntity
 import com.gondroid.quoteanime.data.remote.QuoteRemoteDataSource
 import com.gondroid.quoteanime.data.remote.dto.QuoteDto
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -297,6 +298,39 @@ class QuoteRepositoryImplTest {
                 is app.cash.turbine.Event.Complete -> return checkNotNull(last)
                 is app.cash.turbine.Event.Error -> throw event.throwable
             }
+        }
+    }
+
+    // ── The image list fails (offline) ───────────────────────────────────────
+
+    @Test
+    fun `getAllQuotes - a failed image list leaves quotes without image and is tried once per emission`() = runTest {
+        val dtos = listOf(quoteDtoNaruto1, quoteDtoNaruto2).map { it.copy(animeSlug = "naruto") }
+        every { remoteDataSource.getAllQuotes() } returns flowOf(dtos)
+        coEvery { remoteDataSource.getAnimeImages() } throws Exception("Client is offline")
+
+        repository.getAllQuotes().test {
+            assertEquals(listOf(null, null), awaitItem().map { it.imageUrl })
+            coVerify(exactly = 1) { remoteDataSource.getAnimeImages() }
+
+            coEvery { remoteDataSource.getAnimeImages() } returns mapOf("naruto" to listOf("url"))
+            favoriteIdsFlow.value = listOf("1")
+            assertEquals(listOf("url", "url"), awaitItem().map { it.imageUrl })
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `getFavorites - a failed image list still shows the saved favorites`() = runTest {
+        every { favoriteQuoteDao.getFavorites() } returns flowOf(
+            listOf(FavoriteQuoteEntity(id = "1", quote = "q", author = "a", anime = "Naruto", animeSlug = "naruto"))
+        )
+        every { remoteDataSource.getAllQuotes() } returns flow { awaitCancellation() }
+        coEvery { remoteDataSource.getAnimeImages() } throws Exception("Client is offline")
+
+        repository.getFavorites().test {
+            assertEquals(listOf("1"), awaitItem().map { it.id })
+            cancelAndIgnoreRemainingEvents()
         }
     }
 }

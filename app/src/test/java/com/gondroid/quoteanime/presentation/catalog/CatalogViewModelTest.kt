@@ -209,6 +209,65 @@ class CatalogViewModelTest {
         }
     }
 
+    // ── Anime filter ──────────────────────────────────────────────────────────
+
+    @Test
+    fun `onFilterSelected Animes lists each anime with its quote count`() = runTest {
+        every { getAllQuotes() } returns flowOf(onePieceQuotes + narutoQuotes)
+        val viewModel = buildViewModel()
+
+        viewModel.uiState.test {
+            viewModel.onFilterSelected(CatalogFilter.Animes)
+            advanceUntilIdle()
+
+            val state = expectMostRecentItem()
+            assertEquals(listOf("Naruto" to 2, "One Piece" to 1), state.animes?.map { it.name to it.quoteCount })
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `ByAnime shows only that anime and going back returns to the anime list`() = runTest {
+        every { getAllQuotes() } returns flowOf(narutoQuotes + onePieceQuotes)
+        val viewModel = buildViewModel()
+
+        viewModel.uiState.test {
+            viewModel.onFilterSelected(CatalogFilter.Animes)
+            viewModel.onFilterSelected(CatalogFilter.ByAnime("Naruto"))
+            advanceUntilIdle()
+            assertEquals(listOf("1", "2"), expectMostRecentItem().quotes.map { it.id })
+
+            viewModel.onBackFromList()
+            advanceUntilIdle()
+            assertEquals(CatalogFilter.Animes, expectMostRecentItem().selectedFilter)
+
+            viewModel.onBackFromList()
+            advanceUntilIdle()
+            assertNull(expectMostRecentItem().selectedFilter)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `covers load with the selector and going back from one returns to it`() = runTest {
+        every { getAllQuotes() } returns flowOf(narutoQuotes + onePieceQuotes)
+        val viewModel = buildViewModel()
+
+        viewModel.uiState.test {
+            advanceUntilIdle()
+            val selector = expectMostRecentItem()
+            assertNull(selector.selectedFilter)
+            assertEquals(listOf("Naruto", "One Piece"), selector.animes?.map { it.name })
+
+            viewModel.onFilterSelected(CatalogFilter.ByAnime("Naruto"))
+            advanceUntilIdle()
+            viewModel.onBackFromList()
+            advanceUntilIdle()
+            assertNull(expectMostRecentItem().selectedFilter)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
     // ── Back navigation ───────────────────────────────────────────────────────
 
     @Test

@@ -131,4 +131,29 @@ class AnimeSelectionTest {
     fun `given no quotes, then there is no pick`() {
         assertNull(emptyList<Quote>().pickRandomFromAnimes(setOf("Naruto")))
     }
+
+    @Test
+    fun `animeSummaries counts quotes per anime, sorted, and skips quotes without anime`() {
+        fun quote(id: String, anime: String?, slug: String? = null) =
+            Quote(id = id, anime = anime, author = null, quote = "q", animeSlug = slug)
+
+        val summaries = listOf(
+            quote("1", "Naruto"), quote("2", "Bleach", "bleach"), quote("3", "Naruto", "naruto"), quote("4", null), quote("5", " ")
+        ).animeSummaries()
+
+        assertEquals(
+            listOf(AnimeSummary("Bleach", "bleach", 1), AnimeSummary("Naruto", "naruto", 2)),
+            summaries
+        )
+    }
+
+    @Test
+    fun `featured keeps the ten animes with the most quotes, by name when tied`() {
+        val animes = (1..12).map { AnimeSummary("A%02d".format(it), null, if (it == 12) 11 else it) }
+
+        assertEquals(
+            listOf("A11", "A12", "A10", "A09", "A08", "A07", "A06", "A05", "A04", "A03"),
+            animes.featured().map { it.name }
+        )
+    }
 }

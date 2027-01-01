@@ -22,6 +22,35 @@ fun animeNamesOf(animes: Iterable<String?>): List<String> =
 /** The distinct anime names of these quotes — see [animeNamesOf]. */
 fun List<Quote>.animeNames(): List<String> = animeNamesOf(map { it.anime })
 
+/**
+ * An anime of the Catalogue, with how many quotes it has. [slug] picks its colour; [imageUrl] is
+ * its cover, null until `/imagenes` has one.
+ */
+data class AnimeSummary(
+    val name: String,
+    val slug: String?,
+    val quoteCount: Int,
+    val imageUrl: String? = null
+)
+
+/** The Explore row: the animes with the most quotes first. The full list is behind "See all". */
+fun List<AnimeSummary>.featured(): List<AnimeSummary> =
+    sortedWith(compareByDescending<AnimeSummary> { it.quoteCount }.thenBy { it.name }).take(10)
+
+/** Every anime of these quotes with its quote count, in the [animeNames] order. */
+fun List<Quote>.animeSummaries(): List<AnimeSummary> {
+    val byAnime = groupBy { it.anime }
+    return animeNames().map { name ->
+        val quotes = byAnime.getValue(name)
+        AnimeSummary(
+            name = name,
+            slug = quotes.firstNotNullOfOrNull { it.animeSlug },
+            quoteCount = quotes.size,
+            imageUrl = quotes.firstNotNullOfOrNull { it.imageUrl }
+        )
+    }
+}
+
 /** True when this quote comes from one of [animes]; an empty selection matches every quote. */
 fun Quote.isFromAnimes(animes: Set<String>): Boolean = animes.isEmpty() || anime in animes
 

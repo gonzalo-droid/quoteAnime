@@ -2,49 +2,56 @@ package com.gondroid.quoteanime.domain.usecase
 
 import com.gondroid.quoteanime.domain.model.StreakState
 import java.time.LocalDate
+import java.time.YearMonth
+import java.time.temporal.ChronoUnit
 import javax.inject.Inject
 
 /**
  * Pure function: given the dates a habit was completed, returns the streak state.
  * A streak stays alive while the most recent completion is today or yesterday.
+ *
+ * The streak protector bridges up to `protectedGapsPerMonth` single missed days per calendar
+ * month. A bridged day keeps the streak but doesn't add to it; two missed days in a row break it.
  */
 class CalculateStreakUseCase @Inject constructor() {
 
-    operator fun invoke(dates: List<LocalDate>, today: LocalDate): StreakState {
-        val sorted = dates.distinct().sortedDescending()
+    operator fun invoke(dates: List<LocalDate>, today: LocalDate, protectedGapsPerMonth: Int = 0): StreakState {
+        val sorted = dates.distinct().sorted()
         if (sorted.isEmpty()) return StreakState()
 
-        val last = sorted.first()
-        val isAlive = last == today || last == today.minusDays(1)
-        val current = if (isAlive) runLengthFrom(sorted, 0) else 0
-        val best = longestRun(sorted)
+        val usedGaps = mutableMapOf<YearMonth, Int>()
+        fun protect(missed: LocalDate): Boolean {
+            val month = YearMonth.from(missed)
+            val used = usedGaps[month] ?: 0
+            if (used >= protectedGapsPerMonth) return false
+            usedGaps[month] = used + 1
+            return true
+        }
+
+        var run = 1
+        var best = 1
+        for (index in 1 until sorted.size) {
+            val continues = when (ChronoUnit.DAYS.between(sorted[index - 1], sorted[index])) {
+                1L -> true
+                2L -> protect(sorted[index].minusDays(1))
+                else -> false
+            }
+            run = if (continues) run + 1 else 1
+            best = maxOf(best, run)
+        }
+
+        val last = sorted.last()
+        val isAlive = when (ChronoUnit.DAYS.between(last, today)) {
+            0L, 1L -> true
+            2L -> protect(today.minusDays(1))
+            else -> false
+        }
 
         return StreakState(
-            current = current,
+            current = if (isAlive) run else 0,
             best = best,
             lastCompletedDate = last,
             completedToday = last == today
         )
-    }
-
-    /** Length of the consecutive run starting at [startIndex] in a descending list. */
-    private fun runLengthFrom(sorted: List<LocalDate>, startIndex: Int): Int {
-        var length = 1
-        var index = startIndex
-        while (index + 1 < sorted.size && sorted[index + 1] == sorted[index].minusDays(1)) {
-            length++
-            index++
-        }
-        return length
-    }
-
-    private fun longestRun(sorted: List<LocalDate>): Int {
-        var best = 1
-        var currentRun = 1
-        for (index in 1 until sorted.size) {
-            currentRun = if (sorted[index] == sorted[index - 1].minusDays(1)) currentRun + 1 else 1
-            if (currentRun > best) best = currentRun
-        }
-        return best
     }
 }

@@ -5,6 +5,7 @@ import android.content.Context
 import com.gondroid.quoteanime.domain.model.BillingPurchaseResult
 import com.gondroid.quoteanime.domain.model.SubscriptionOffer
 import com.gondroid.quoteanime.domain.repository.BillingRepository
+import com.gondroid.quoteanime.domain.repository.RestoreResult
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.SharedFlow
 import javax.inject.Inject
@@ -28,18 +29,17 @@ class ObservePurchaseEventsUseCase @Inject constructor(
     operator fun invoke(): SharedFlow<BillingPurchaseResult> = repository.purchaseEvents
 }
 
-/** Called on app start — see [BillingRepository.restorePurchases]. */
+/** Called on app start and on return to the foreground — see [BillingRepository.syncEntitlement]. */
+class SyncEntitlementUseCase @Inject constructor(
+    private val repository: BillingRepository
+) {
+    suspend operator fun invoke() = repository.syncEntitlement()
+}
+
 class RestorePurchasesUseCase @Inject constructor(
     private val repository: BillingRepository
 ) {
-    suspend operator fun invoke() = repository.restorePurchases()
-}
-
-/** Retry path for Play's 72 h acknowledgement window — see `AcknowledgePurchasesWorker`. */
-class AcknowledgePendingPurchasesUseCase @Inject constructor(
-    private val repository: BillingRepository
-) {
-    suspend operator fun invoke(): Boolean = repository.acknowledgePendingPurchases()
+    suspend operator fun invoke(): RestoreResult = repository.restorePurchases()
 }
 
 /**
