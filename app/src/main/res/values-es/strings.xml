@@ -310,7 +310,8 @@
     <string name="explore">Explorar</string>
     <string name="catalog_favorites">Favoritos</string>
     <string name="catalog_all">Todas</string>
-    <string name="catalog_by_emotion">Por emoción</string>
+    <string name="catalog_by_emotion">¿Qué necesitas hoy?</string>
+    <string name="catalog_see_all">Ver todos</string>
     <string name="catalog_empty_state">No hay frases disponibles</string>
     <string name="catalog_animes">Animes</string>
     <plurals name="catalog_anime_quotes">

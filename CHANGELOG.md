@@ -8,17 +8,18 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Added
 - **Premium con RevenueCat** (apagado hasta crear los productos y las claves): planes mensual y anual, "Restaurar compras" y el período junto al precio.
 - **Estadísticas** de semana, mes y año y **protector de racha** (2 días sueltos al mes por hábito), solo con Premium y con los pagos encendidos.
-- **Explorar por anime**: un botón nuevo abre la lista de animes, cada uno con su color y cuántas frases tiene. No cambia los animes elegidos en Ajustes.
+- **Explorar por anime**: una fila con las portadas de los animes con más frases, y "Ver todos" abre la lista completa. No cambia los animes elegidos en Ajustes.
 - Doble tap sobre una frase (Inicio y detalle del Catálogo) la guarda en favoritos con un corazón animado. Nunca la quita: para eso está el botón.
 
 ### Changed
-- En Explorar, Favoritos, Animes y Todas van en color sólido para distinguirse de las emociones.
+- Explorar tiene un diseño nuevo: Favoritos y Todas arriba, las portadas de los animes y las emociones en formato compacto.
 - Con los pagos encendidos, agregar un widget por hábito es Premium; el que ya está puesto sigue funcionando.
 - Los temas Pokémon y Black Clover son gratis.
 
 ### Fixed
 - Restaurar un hábito archivado desde la lista vuelve a programar su recordatorio.
 - "Restaurar compras" confirma cuando la suscripción vuelve; antes no decía nada.
+- La hora y los íconos de la barra de estado se leen también con el teléfono en modo claro; antes salían oscuros sobre el fondo oscuro.
 
 ## [1.2.1] - 2026-12-01
 
