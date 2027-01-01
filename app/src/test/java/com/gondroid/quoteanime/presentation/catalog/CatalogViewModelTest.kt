@@ -221,7 +221,7 @@ class CatalogViewModelTest {
             advanceUntilIdle()
 
             val state = expectMostRecentItem()
-            assertEquals(listOf("Naruto" to 2, "One Piece" to 1), state.animes.map { it.name to it.quoteCount })
+            assertEquals(listOf("Naruto" to 2, "One Piece" to 1), state.animes?.map { it.name to it.quoteCount })
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -232,6 +232,7 @@ class CatalogViewModelTest {
         val viewModel = buildViewModel()
 
         viewModel.uiState.test {
+            viewModel.onFilterSelected(CatalogFilter.Animes)
             viewModel.onFilterSelected(CatalogFilter.ByAnime("Naruto"))
             advanceUntilIdle()
             assertEquals(listOf("1", "2"), expectMostRecentItem().quotes.map { it.id })
@@ -240,6 +241,26 @@ class CatalogViewModelTest {
             advanceUntilIdle()
             assertEquals(CatalogFilter.Animes, expectMostRecentItem().selectedFilter)
 
+            viewModel.onBackFromList()
+            advanceUntilIdle()
+            assertNull(expectMostRecentItem().selectedFilter)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `covers load with the selector and going back from one returns to it`() = runTest {
+        every { getAllQuotes() } returns flowOf(narutoQuotes + onePieceQuotes)
+        val viewModel = buildViewModel()
+
+        viewModel.uiState.test {
+            advanceUntilIdle()
+            val selector = expectMostRecentItem()
+            assertNull(selector.selectedFilter)
+            assertEquals(listOf("Naruto", "One Piece"), selector.animes?.map { it.name })
+
+            viewModel.onFilterSelected(CatalogFilter.ByAnime("Naruto"))
+            advanceUntilIdle()
             viewModel.onBackFromList()
             advanceUntilIdle()
             assertNull(expectMostRecentItem().selectedFilter)

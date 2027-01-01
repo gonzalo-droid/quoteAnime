@@ -7,7 +7,7 @@ data class CatalogUiState(
     val selectedFilter: CatalogFilter? = null,   // null = Selector view
     val selectedQuote: Quote? = null,            // non-null = Detail view
     val quotes: List<Quote> = emptyList(),
-    val animes: List<AnimeSummary> = emptyList(),   // only for CatalogFilter.Animes
+    val animes: List<AnimeSummary>? = null,      // null = not loaded yet
     val isLoading: Boolean = false,
     val isPremium: Boolean = false
 ) {

@@ -310,7 +310,8 @@
     <string name="explore">Explore</string>
     <string name="catalog_favorites">Favorites</string>
     <string name="catalog_all">All</string>
-    <string name="catalog_by_emotion">By emotion</string>
+    <string name="catalog_by_emotion">What do you need today?</string>
+    <string name="catalog_see_all">See all</string>
     <string name="catalog_empty_state">No quotes available</string>
     <string name="catalog_animes">Anime</string>
     <plurals name="catalog_anime_quotes">

@@ -146,4 +146,14 @@ class AnimeSelectionTest {
             summaries
         )
     }
+
+    @Test
+    fun `featured keeps the ten animes with the most quotes, by name when tied`() {
+        val animes = (1..12).map { AnimeSummary("A%02d".format(it), null, if (it == 12) 11 else it) }
+
+        assertEquals(
+            listOf("A11", "A12", "A10", "A09", "A08", "A07", "A06", "A05", "A04", "A03"),
+            animes.featured().map { it.name }
+        )
+    }
 }

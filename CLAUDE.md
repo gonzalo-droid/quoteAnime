@@ -110,8 +110,8 @@ com.gondroid.quoteanime/
 
 ### CatalogScreen
 - Filtros: `CatalogFilter` sealed class — `Favorites`, `All`, `Animes` (la lista de animes), `ByAnime(anime)`, `ByEmotion(categoryId)`
-- `CatalogViewModel` usa `flatMapLatest` sobre `_selectedFilter: CatalogFilter?`: `Favorites` → `getFavoriteQuotes()` (Room), `All`/`Animes`/`ByAnime` → `getAllQuotes()`, `ByEmotion` → `getQuotesByCategory()` (RTDB), y `null` → **lista vacía** (ya no significa "favoritos"). El cambio de filtro es instantáneo porque Kotlin Flows cancelan el anterior
-- Explorar por anime no toca la selección de Ajustes. Volver desde `ByAnime` lleva a `Animes`. El color de cada anime sale de `AnimeColors.kt` por `animeSlug` (morado si falta); iOS repite la lista en `AnimeSummary.swift`
+- `CatalogViewModel` usa `flatMapLatest` sobre `_selectedFilter: CatalogFilter?`: `Favorites` → `getFavoriteQuotes()` (Room), `All`/`ByAnime` → `getAllQuotes()`, `ByEmotion` → `getQuotesByCategory()` (RTDB), y `null`/`Animes` → **lista vacía** (ya no significa "favoritos"; los animes llegan por `animesFlow`, `null` = aún cargando). El cambio de filtro es instantáneo porque Kotlin Flows cancelan el anterior
+- Explorar por anime no toca la selección de Ajustes. El selector muestra las portadas de los 10 animes con más frases (`featured()`, imagen de `/imagenes`) y "Ver todos" abre `Animes`. Volver desde `ByAnime` lleva a donde se abrió (`animeOrigin`). El color de cada anime sale de `AnimeColors.kt` por `animeSlug` (morado si falta); iOS repite la lista en `AnimeSummary.swift`
 - El filtro inicial viene de `SavedStateHandle` — permite navegar desde Home con categoría preseleccionada
 - `key = { it.id }` en `LazyColumn` evita recomposiciones innecesarias al hacer toggle de favorito
 
