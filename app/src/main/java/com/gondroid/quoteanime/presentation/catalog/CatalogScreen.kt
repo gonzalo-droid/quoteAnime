@@ -160,6 +160,7 @@ fun CatalogScreen(
             QuoteDetailContent(
                 quote = quote,
                 onBack = { viewModel.onBackFromDetail() },
+                onLike = { viewModel.onToggleFavorite(quote) },
                 actions = {
                     Column(
                         modifier = Modifier
